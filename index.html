@@ -56,38 +56,9 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      background: #111;
       font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
       color: #fff;
-    }
-    html { background: #0c0f1c; }
-    body { background: transparent; }
-    body::before, body::after {
-      content: "";
-      position: fixed;
-      z-index: -1;
-      pointer-events: none;
-      top: 0;
-      bottom: 0;
-      width: 50%;
-      background-image: url('bg-landscape.png');
-      background-repeat: no-repeat;
-      background-size: cover;
-    }
-    body::before { left: 0; background-position: left center; }
-    body::after  { right: 0; background-position: right center; }
-
-    @media (orientation: portrait) {
-      body::before, body::after {
-        left: 0;
-        right: 0;
-        width: 100%;
-        height: 50%;
-        background-image: url('bg-portrait.png');
-        background-repeat: no-repeat;
-        background-size: cover;
-      }
-      body::before { top: 0; bottom: auto; background-position: center top; }
-      body::after  { bottom: 0; top: auto; background-position: center bottom; }
     }
 
     #gameCanvas {
@@ -235,11 +206,11 @@
       max-width: 88vw;
     }
 
-    /* 大廳與選單：半透明讓背景圖透出，支援橫式與上下滑動 */
+    /* 大廳與選單：支援橫式與上下滑動 */
     .overlay-screen {
       position: fixed;
       inset: 0;
-      background: rgba(12, 15, 28, 0.55);
+      background: rgba(12, 15, 28, 0.72);
       backdrop-filter: blur(4px);
       display: flex;
       flex-direction: column;
@@ -252,6 +223,22 @@
       -webkit-overflow-scrolling: touch;
       touch-action: pan-y;
     }
+
+    /* 首頁專屬背景：橫式用 bg_com.png，直式用 bg_phone.png */
+    #lobbyScreen {
+      background-color: #0c0f1c;
+      background-image: linear-gradient(rgba(12, 15, 28, 0.45), rgba(12, 15, 28, 0.55)), url('bg_com.png');
+      background-repeat: no-repeat;
+      background-position: center center;
+      background-size: cover;
+      backdrop-filter: none;
+    }
+    @media (orientation: portrait) {
+      #lobbyScreen {
+        background-image: linear-gradient(rgba(12, 15, 28, 0.45), rgba(12, 15, 28, 0.55)), url('bg_phone.png');
+      }
+    }
+
     .overlay-inner {
       width: 100%;
       max-width: 880px;
@@ -1404,7 +1391,6 @@
       document.getElementById('modeBadge').textContent = mode === 'supermarket' ? '模式：超大型量販賣場' : '模式：校園翻牆大作戰';
       document.getElementById('scoreBadge').textContent = '瘋狂指數：0';
 
-      // 手機／平板進入遊戲即固定顯示虛擬搖桿與按鈕，不需等按下警報器
       const tc = document.getElementById('touchControls');
       if (isTouchDevice()) {
         tc.style.display = 'block';
