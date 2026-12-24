@@ -2,10 +2,9 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>啊哈！瘋狂世界！</title>
   <link rel="manifest" href="manifest.json" />
-  <!-- 加入主畫面維持原圖（方形） -->
   <link rel="apple-touch-icon" href="icon_crazy.png" />
   <link id="favicon" rel="icon" type="image/png" href="icon_crazy.png" />
   <script>
@@ -28,7 +27,6 @@
       };
       img.src = 'icon_crazy.png';
 
-      // 註冊獨立的 sw.js 以支援離線遊玩（需在 http/https 環境如 GitHub Pages）
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -58,34 +56,51 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #111;
       font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
       color: #fff;
     }
+    html { background: #0c0f1c; }
+    body { background: transparent; }
+    body::before, body::after {
+      content: ""; position: fixed; z-index: -1; pointer-events: none;
+      top: 0; bottom: 0; width: 50%;
+      background: url(bg-landscape.png) no-repeat / cover;
+    }
+    body::before { left: 0;  background-position: left center; }
+    body::after  { right: 0; background-position: right center; }
+
+    @media (orientation: portrait) {
+      body::before, body::after {
+        left: 0; right: 0; width: 100%; height: 50%;
+        background-image: url(bg-portrait.png);
+      }
+      body::before { top: 0;    bottom: auto; background-position: center top; }
+      body::after  { bottom: 0; top: auto;    background-position: center bottom; }
+    }
+
     #gameCanvas {
       display: block;
       width: 100vw;
       height: 100vh;
     }
 
-    /* 紅光閃爍警報層 */
+    /* 紅光閃爍警報層（明顯閃爍） */
     #alarmOverlay {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 12;
       background: rgba(255, 0, 0, 0);
-      transition: background 0.15s;
     }
     #alarmOverlay.active {
-      animation: alarmFlash 0.55s infinite alternate;
+      animation: alarmFlash 0.5s infinite step-end;
     }
     @keyframes alarmFlash {
-      0% { background: rgba(255, 0, 0, 0.02); }
-      100% { background: rgba(255, 0, 0, 0.28); }
+      0% { background: rgba(255, 0, 0, 0.24); }
+      50% { background: rgba(255, 0, 0, 0.0); }
     }
 
-    /* HUD */
+    /* HUD — 使用 flex 兩端對齊，避免窄螢幕擠在一起 */
     #hud {
       position: fixed;
       inset: 0;
@@ -93,55 +108,67 @@
       z-index: 20;
       display: none;
     }
-    .hud-top-left {
+    .hud-top-bar {
       position: absolute;
-      top: 14px;
-      left: 14px;
+      top: max(10px, env(safe-area-inset-top));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+    .hud-top-left {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
+      min-width: 0;
+      max-width: 62%;
     }
     .badge {
       background: rgba(0, 0, 0, 0.68);
       backdrop-filter: blur(6px);
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 10px;
-      padding: 8px 14px;
-      font-size: 14px;
+      padding: 6px 11px;
+      font-size: clamp(11px, 3vw, 14px);
       font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     #wantedBadge {
       display: none;
-      background: rgba(200, 30, 30, 0.88);
+      background: rgba(200, 30, 30, 0.9);
       border-color: #ff9999;
       animation: pulse 0.8s infinite alternate;
     }
     #alarmBadge {
       display: none;
-      background: rgba(230, 120, 0, 0.9);
+      background: rgba(230, 120, 0, 0.92);
       border-color: #ffd54f;
     }
     @keyframes pulse {
       from { transform: scale(1); }
-      to { transform: scale(1.04); }
+      to { transform: scale(1.03); }
     }
     .hud-top-right {
-      position: absolute;
-      top: 14px;
-      right: 14px;
       display: flex;
-      gap: 8px;
+      gap: 6px;
       pointer-events: auto;
+      flex-shrink: 0;
     }
     .hud-btn {
       background: rgba(0, 0, 0, 0.72);
       color: #fff;
       border: 1px solid rgba(255,255,255,0.3);
       border-radius: 10px;
-      padding: 8px 14px;
-      font-size: 14px;
+      padding: 6px 10px;
+      font-size: clamp(11px, 3vw, 14px);
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
     }
     .hud-btn:active { transform: scale(0.95); }
 
@@ -152,17 +179,18 @@
       left: 50%;
       transform: translateX(-50%);
       background: rgba(0, 0, 0, 0.82);
-      padding: 9px 18px;
+      padding: 8px 16px;
       border-radius: 20px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       display: none;
       z-index: 21;
       text-align: center;
       border: 1px solid rgba(255,255,255,0.35);
+      max-width: 88vw;
     }
     #holdProgressWrap {
-      width: 190px;
+      width: 180px;
       height: 10px;
       background: rgba(255,255,255,0.25);
       border-radius: 5px;
@@ -179,51 +207,62 @@
     /* 喝斥/事件字幕 */
     #toastMsg {
       position: fixed;
-      bottom: 22%;
+      bottom: 24%;
       left: 50%;
       transform: translateX(-50%);
       background: rgba(0, 0, 0, 0.88);
       color: #ffd54f;
-      padding: 10px 22px;
+      padding: 9px 18px;
       border-radius: 12px;
-      font-size: 16px;
+      font-size: clamp(13px, 3.5vw, 16px);
       font-weight: 700;
       display: none;
       z-index: 22;
       border: 1px solid #ffd54f;
       text-align: center;
-      max-width: 86vw;
+      max-width: 88vw;
     }
 
-    /* 大廳與暫停選單 */
+    /* 大廳與選單：支援橫式與上下滑動 */
     .overlay-screen {
       position: fixed;
       inset: 0;
-      background: rgba(15, 18, 28, 0.92);
+      background: rgba(15, 18, 28, 0.94);
       backdrop-filter: blur(8px);
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-start;
       z-index: 50;
-      padding: 20px;
+      padding: max(20px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
       text-align: center;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+    .overlay-inner {
+      width: 100%;
+      max-width: 880px;
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
     }
     .game-title {
-      font-size: clamp(28px, 6vw, 52px);
+      font-size: clamp(26px, 6vw, 50px);
       font-weight: 900;
-      margin: 0 0 8px;
+      margin: 4px 0 8px;
       background: linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcb77);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
     .game-subtitle {
       color: #ccc;
-      margin: 0 0 18px;
-      font-size: 15px;
+      margin: 0 0 16px;
+      font-size: 14px;
     }
     .player-name-box {
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -252,22 +291,21 @@
     }
     .mode-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
       width: 100%;
-      max-width: 860px;
     }
     .mode-card {
       background: rgba(255,255,255,0.08);
       border: 2px solid rgba(255,255,255,0.18);
       border-radius: 16px;
-      padding: 20px;
+      padding: 16px;
       cursor: pointer;
       transition: transform 0.15s, border-color 0.15s, background 0.15s;
       text-align: left;
     }
     .mode-card:hover {
-      transform: translateY(-4px);
+      transform: translateY(-3px);
       border-color: #ffd93d;
       background: rgba(255,255,255,0.14);
     }
@@ -275,11 +313,11 @@
       opacity: 0.55;
       cursor: not-allowed;
     }
-    .mode-card h3 { margin: 0 0 8px; font-size: 20px; color: #ffd93d; }
-    .mode-card p { margin: 0; font-size: 13px; color: #ddd; line-height: 1.5; }
+    .mode-card h3 { margin: 0 0 6px; font-size: 18px; color: #ffd93d; }
+    .mode-card p { margin: 0; font-size: 13px; color: #ddd; line-height: 1.48; }
     .controls-hint {
-      margin-top: 22px;
-      font-size: 13px;
+      margin-top: 18px;
+      font-size: 12px;
       color: #aaa;
       max-width: 780px;
       line-height: 1.6;
@@ -312,10 +350,10 @@
     }
     #joystickZone {
       position: absolute;
-      left: 24px;
-      bottom: 28px;
-      width: 130px;
-      height: 130px;
+      left: max(20px, env(safe-area-inset-left));
+      bottom: max(20px, env(safe-area-inset-bottom));
+      width: 122px;
+      height: 122px;
       border-radius: 50%;
       background: rgba(255,255,255,0.12);
       border: 2px solid rgba(255,255,255,0.35);
@@ -326,26 +364,26 @@
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 54px;
-      height: 54px;
-      margin-left: -27px;
-      margin-top: -27px;
+      width: 50px;
+      height: 50px;
+      margin-left: -25px;
+      margin-top: -25px;
       border-radius: 50%;
       background: rgba(255,255,255,0.6);
       pointer-events: none;
     }
     .action-pad {
       position: absolute;
-      right: 24px;
-      bottom: 28px;
+      right: max(20px, env(safe-area-inset-right));
+      bottom: max(20px, env(safe-area-inset-bottom));
       display: grid;
-      grid-template-columns: repeat(2, 68px);
-      gap: 12px;
+      grid-template-columns: repeat(2, 64px);
+      gap: 10px;
       pointer-events: auto;
     }
     .touch-btn {
-      width: 68px;
-      height: 68px;
+      width: 64px;
+      height: 64px;
       border-radius: 50%;
       border: 2px solid rgba(255,255,255,0.5);
       background: rgba(0,0,0,0.55);
@@ -362,11 +400,18 @@
       color: #111;
     }
     #btnAction {
-      background: rgba(220, 50, 50, 0.78);
+      background: rgba(220, 50, 50, 0.8);
       grid-column: span 2;
-      width: 148px;
-      height: 62px;
-      border-radius: 31px;
+      width: 138px;
+      height: 56px;
+      border-radius: 28px;
+    }
+    @media (orientation: landscape) and (max-height: 520px) {
+      #joystickZone { width: 104px; height: 104px; bottom: 14px; }
+      #joystickKnob { width: 44px; height: 44px; margin-left: -22px; margin-top: -22px; }
+      .action-pad { bottom: 14px; grid-template-columns: repeat(2, 56px); gap: 8px; }
+      .touch-btn { width: 56px; height: 56px; font-size: 12px; }
+      #btnAction { width: 120px; height: 48px; }
     }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -377,15 +422,17 @@
 
   <!-- HUD -->
   <div id="hud">
-    <div class="hud-top-left">
-      <div class="badge" id="modeBadge">模式：大賣場</div>
-      <div class="badge" id="scoreBadge">瘋狂指數：0</div>
-      <div class="badge" id="alarmBadge">🚨 警報響起中...</div>
-      <div class="badge" id="wantedBadge">🚨 被追捕中！剩餘逃脫時間：15.0s</div>
-    </div>
-    <div class="hud-top-right">
-      <button class="hud-btn" id="toggleTouchBtn">觸控鍵</button>
-      <button class="hud-btn" id="pauseBtn">暫停 (P)</button>
+    <div class="hud-top-bar">
+      <div class="hud-top-left">
+        <div class="badge" id="modeBadge">模式：大賣場</div>
+        <div class="badge" id="scoreBadge">瘋狂指數：0</div>
+        <div class="badge" id="alarmBadge">🚨 警報響起中</div>
+        <div class="badge" id="wantedBadge">🚨 被追捕中！剩餘逃脫時間：15.0s</div>
+      </div>
+      <div class="hud-top-right">
+        <button class="hud-btn" id="toggleTouchBtn">觸控鍵</button>
+        <button class="hud-btn" id="pauseBtn">暫停 (P)</button>
+      </div>
     </div>
   </div>
 
@@ -405,49 +452,55 @@
     </div>
   </div>
 
-  <!-- 大廳 -->
+  <!-- 大廳（可上下滑動，支援手機橫式） -->
   <div class="overlay-screen" id="lobbyScreen">
-    <h1 class="game-title">啊哈！瘋狂世界！</h1>
-    <p class="game-subtitle">第三人稱擬真惡搞發洩模擬器 — 支援電腦與手機平板</p>
-    <div class="player-name-box">
-      <label for="playerNameInput">你的名字（可留空）：</label>
-      <input type="text" id="playerNameInput" maxlength="12" placeholder="輸入後 NPC 會叫你名字" />
-    </div>
-    <div class="mode-grid">
-      <div class="mode-card" onclick="startGame('supermarket')">
-        <h3>🛒 超大型量販賣場</h3>
-        <p>撞倒衛生紙塔與罐頭塔後可長按 F（或手機長按按鈕）復原再撞！火災警報器與緊急求救按鈕按下後全場警示燈連動閃爍！</p>
+    <div class="overlay-inner">
+      <h1 class="game-title">啊哈！瘋狂世界！</h1>
+      <p class="game-subtitle">第三人稱擬真惡搞發洩模擬器 — 支援電腦與手機平板（直式／橫式）</p>
+      <div class="player-name-box">
+        <label for="playerNameInput">你的名字（可留空）：</label>
+        <input type="text" id="playerNameInput" maxlength="12" placeholder="輸入後 NPC 會叫你名字" />
       </div>
-      <div class="mode-card" onclick="startGame('school')">
-        <h3>🏫 校園翻牆大作戰</h3>
-        <p>新增學校大門口（只進不出，想從裡面出去警衛會喝斥）！四面圍牆內翻出去逃跑、外翻可以跳回校園！教官戴軍帽、主任穿淺藍襯衫與藍色識別證。</p>
+      <div class="mode-grid">
+        <div class="mode-card" onclick="startGame('supermarket')">
+          <h3>🛒 超大型量販賣場</h3>
+          <p>收銀台配有 POS 機、收銀機與傳送帶，顧客會推推車或提籃子輪流走動與結帳！撞倒衛生紙塔／罐頭塔後長按 F（或手機長按按鈕）可復原。</p>
+        </div>
+        <div class="mode-card" onclick="startGame('school')">
+          <h3>🏫 校園翻牆大作戰</h3>
+          <p>大門口只進不出，每次靠近警衛都會喝斥且不會離崗追人！四面圍牆可雙向翻越，唯一主任、教官與老師皆配戴藍掛繩識別證。</p>
+        </div>
+        <div class="mode-card disabled">
+          <h3>❓ 神秘第三模式</h3>
+          <p>敬請期待！未來將開放更多讓人手癢想按、想鬧的日常場景。</p>
+        </div>
       </div>
-      <div class="mode-card disabled">
-        <h3>❓ 神秘第三模式</h3>
-        <p>敬請期待！未來將開放更多讓人手癢想按、想鬧的日常場景。</p>
+      <div class="controls-hint">
+        <strong>電腦操作：</strong>點擊畫面鎖定滑鼠轉視角 ｜ WASD 移動 ｜ Shift 加速 ｜ Space 跳躍／翻牆 ｜ 滑鼠左鍵 打人／按按鈕 ｜ 長按 F 復原高塔 ｜ ESC/P 暫停<br>
+        <strong>手機平板：</strong>左側虛擬搖桿移動 ｜ 右側滑動轉視角 ｜ 右下按鈕 衝刺／跳躍／打人與長按（火災警報、復原高塔）
       </div>
-    </div>
-    <div class="controls-hint">
-      <strong>電腦操作：</strong>點擊畫面鎖定滑鼠轉視角 ｜ WASD 移動 ｜ Shift 加速 ｜ Space 跳躍／翻牆 ｜ 滑鼠左鍵 打人／按按鈕 ｜ 長按 F 復原倒塌的高塔 ｜ ESC/P 暫停<br>
-      <strong>手機平板：</strong>左側虛擬搖桿移動 ｜ 右側滑動轉視角 ｜ 右下按鈕 衝刺／跳躍／打人與長按（火災警報、復原高塔）
     </div>
   </div>
 
   <!-- 暫停選單 -->
   <div class="overlay-screen" id="pauseScreen" style="display:none;">
-    <h1 class="game-title" style="font-size:38px;">遊戲暫停</h1>
-    <p class="game-subtitle">所有時間、警報音效與 AI 已凍結</p>
-    <button class="menu-btn" id="resumeBtn">繼續遊戲</button>
-    <button class="menu-btn secondary" id="restartBtn">重新開始</button>
-    <button class="menu-btn secondary" id="homeBtn">返回首頁</button>
+    <div class="overlay-inner">
+      <h1 class="game-title" style="font-size:36px;">遊戲暫停</h1>
+      <p class="game-subtitle">所有時間、警報音效與 AI 已凍結</p>
+      <button class="menu-btn" id="resumeBtn">繼續遊戲</button>
+      <button class="menu-btn secondary" id="restartBtn">重新開始</button>
+      <button class="menu-btn secondary" id="homeBtn">返回首頁</button>
+    </div>
   </div>
 
   <!-- 被抓到結局畫面 -->
   <div class="overlay-screen" id="endScreen" style="display:none;">
-    <h1 class="game-title" id="endTitle" style="font-size:38px;">🚨 被抓到了！</h1>
-    <p class="game-subtitle" id="endDesc"></p>
-    <button class="menu-btn" id="endRestartBtn">再玩一次</button>
-    <button class="menu-btn secondary" id="endHomeBtn">返回首頁</button>
+    <div class="overlay-inner">
+      <h1 class="game-title" id="endTitle" style="font-size:36px;">🚨 被抓到了！</h1>
+      <p class="game-subtitle" id="endDesc"></p>
+      <button class="menu-btn" id="endRestartBtn">再玩一次</button>
+      <button class="menu-btn secondary" id="endHomeBtn">返回首頁</button>
+    </div>
   </div>
 
   <script>
@@ -485,28 +538,27 @@
       activeAlarmType = null;
       document.getElementById('alarmOverlay').classList.remove('active');
       document.getElementById('alarmBadge').style.display = 'none';
-      // 關閉所有警示燈發光
       buttons.forEach(b => {
         if (b.beaconMat) {
-          b.beaconMat.emissive.setHex(0x110000);
-          b.beaconMat.emissiveIntensity = 0.15;
+          b.beaconMat.color.setHex(0x880000);
+          b.beaconMat.emissive.setHex(0x000000);
+          b.beaconMat.emissiveIntensity = 0;
+        }
+        if (b.pointLight) b.pointLight.intensity = 0;
+      });
+      npcs.forEach(n => {
+        if (n.state === 'panic' || n.state === 'scold') {
+          n.state = n.role === 'security' || n.role === 'instructor' || n.role === 'director' ? 'returning' : 'idle';
         }
       });
-      npcs.forEach(n => { if (n.state === 'panic' || n.state === 'scold') n.state = 'idle'; });
       if (showMsg) showToast('✅ 警報解除！現場恢復平靜。', 3000);
     }
 
     fireAudio.addEventListener('ended', () => {
-      if (currentAlarmAudio === fireAudio) {
-        currentAlarmAudio = null;
-        clearAlarmState(true);
-      }
+      if (currentAlarmAudio === fireAudio) { currentAlarmAudio = null; clearAlarmState(true); }
     });
     alarmAudio.addEventListener('ended', () => {
-      if (currentAlarmAudio === alarmAudio) {
-        currentAlarmAudio = null;
-        clearAlarmState(true);
-      }
+      if (currentAlarmAudio === alarmAudio) { currentAlarmAudio = null; clearAlarmState(true); }
     });
 
     function stopAllAlarms() {
@@ -622,26 +674,21 @@
           }
         }
       }, 4, 1),
-      // 圖四主角：淺灰花紋帽T + 胸口紅色 AHA CRAZY 標誌 + 口袋
       playerHoodie: makeTexture(256, 256, (ctx, w, h) => {
         ctx.fillStyle = '#e5e7eb'; ctx.fillRect(0, 0, w, h);
         ctx.fillStyle = '#d1d5db';
         for (let i = 0; i < 900; i++) ctx.fillRect(Math.random() * w, Math.random() * h, 4, 4);
-        // 胸口 AHA CRAZY
         ctx.fillStyle = '#d63031';
         ctx.font = 'bold 26px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('AHA CRAZY', w * 0.5, 92);
-        // 紅色菱形
         ctx.beginPath();
         ctx.moveTo(w * 0.5, 102); ctx.lineTo(w * 0.64, 118);
         ctx.lineTo(w * 0.5, 134); ctx.lineTo(w * 0.36, 118);
         ctx.closePath(); ctx.fill();
-        // 下方袋鼠口袋
         ctx.strokeStyle = '#4b5563'; ctx.lineWidth = 4;
         ctx.strokeRect(w * 0.24, 165, w * 0.52, 65);
       }),
-      // SECURITY 制服
       securityVest: makeTexture(256, 256, (ctx, w, h) => {
         ctx.fillStyle = '#1a237e'; ctx.fillRect(0, 0, w, h);
         ctx.fillStyle = '#ffd54f';
@@ -649,13 +696,26 @@
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('SECURITY', w / 2, h / 2);
       }),
-      // STAFF 制服
       staffVest: makeTexture(256, 256, (ctx, w, h) => {
         ctx.fillStyle = '#2e7d32'; ctx.fillRect(0, 0, w, h);
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 48px sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('STAFF', w / 2, h / 2);
+      }),
+      // 深藍色掛繩下的較淺藍識別證（含頭像圖片與條紋）
+      idCard: makeTexture(128, 160, (ctx, w, h) => {
+        ctx.fillStyle = '#2563eb'; ctx.fillRect(0, 0, w, h); // 比深藍(navy)淺一點的藍色
+        ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 6; ctx.strokeRect(3, 3, w - 6, h - 6);
+        // 照片框與頭像
+        ctx.fillStyle = '#eff6ff'; ctx.fillRect(28, 22, 72, 72);
+        ctx.fillStyle = '#f1c27d';
+        ctx.beginPath(); ctx.arc(64, 50, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(42, 70, 44, 24);
+        // 模擬姓名欄與條碼
+        ctx.fillStyle = '#dbeafe'; ctx.fillRect(20, 108, 88, 12);
+        ctx.fillRect(30, 128, 68, 8);
       }),
       fireSign: makeTextSignTexture('火災警報器', '#b71c1c', '#ffeb3b'),
       emergencySign: makeTextSignTexture('緊急求救按鈕', '#1565c0', '#ffffff'),
@@ -692,9 +752,10 @@
     let alarmActive = false;
     let activeAlarmType = null;
     let alarmFallbackTimer = 0;
-    let gateScoldCooldown = 0;
+    let wasNearGate = false;
 
     let playerPos = new THREE.Vector3(0, 0, 14);
+    let playerVelX = 0, playerVelZ = 0; // 車撞彈開用
     let playerVelY = 0;
     let playerFacing = Math.PI;
     let camYaw = 0, camPitch = 0.28;
@@ -717,8 +778,9 @@
     let npcs = [];
     let buttons = [];
     let streetCars = [];
+    let checkoutSpots = [];
 
-    // ========= 建立第三人稱玩家角色（圖四主角：淺灰 AHA CRAZY 帽T + 黑褲）=========
+    // ========= 建立第三人稱玩家角色 =========
     let playerGroup, pLeftArm, pRightArm, pLeftLeg, pRightLeg;
     function createPlayerCharacter() {
       playerGroup = new THREE.Group();
@@ -731,7 +793,6 @@
       const torso = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.78, 0.36), hoodieMat);
       torso.position.y = 1.1; torso.castShadow = true;
 
-      // 帽T帽子
       const hood = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.22, 0.22), sleeveMat);
       hood.position.set(0, 1.5, -0.18);
 
@@ -771,6 +832,7 @@
       npcs = [];
       buttons = [];
       streetCars = [];
+      checkoutSpots = [];
     }
 
     function addObj(mesh, hasCollider = false) {
@@ -781,7 +843,7 @@
     }
 
     function addLightSetup(isOutdoor) {
-      const amb = new THREE.AmbientLight(0xffffff, isOutdoor ? 0.76 : 0.7);
+      const amb = new THREE.AmbientLight(0xffffff, isOutdoor ? 0.78 : 0.72);
       scene.add(amb); worldObjects.push(amb);
       const dir = new THREE.DirectionalLight(0xffffff, isOutdoor ? 0.95 : 0.8);
       dir.position.set(30, 55, 25);
@@ -790,13 +852,24 @@
       scene.add(dir); worldObjects.push(dir);
     }
 
-    // 建立 NPC（含教官軍帽、主任淺藍襯衫與藍色識別證、保全SECURITY、工作人員STAFF）
-    function createNPC(x, z, role, color, hairColor = 0x222222) {
+    // 建立 NPC（全部都有雙手；教官/主任/老師都戴深藍掛繩+較淺藍含圖片識別證；顧客可拿籃子或推推車）
+    function createNPC(x, z, role, color, hairColor = 0x222222, opts = {}) {
       const g = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d });
       let bodyMat = new THREE.MeshStandardMaterial({ color });
-      if (role === 'security') bodyMat = new THREE.MeshStandardMaterial({ map: TEX.securityVest });
-      if (role === 'staff') bodyMat = new THREE.MeshStandardMaterial({ map: TEX.staffVest });
-      if (role === 'director') bodyMat = new THREE.MeshStandardMaterial({ color: 0x81d4fa }); // 淺藍色襯衫
+      let sleeveColor = color;
+      if (role === 'security' || role === 'gateGuard') {
+        bodyMat = new THREE.MeshStandardMaterial({ map: TEX.securityVest });
+        sleeveColor = 0x1a237e;
+      }
+      if (role === 'staff') {
+        bodyMat = new THREE.MeshStandardMaterial({ map: TEX.staffVest });
+        sleeveColor = 0x2e7d32;
+      }
+      if (role === 'director') {
+        bodyMat = new THREE.MeshStandardMaterial({ color: 0x81d4fa });
+        sleeveColor = 0x81d4fa;
+      }
 
       const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.84, 0.36), bodyMat);
       body.position.y = 1.1; body.castShadow = true;
@@ -804,7 +877,7 @@
 
       const head = new THREE.Mesh(
         new THREE.BoxGeometry(0.42, 0.42, 0.42),
-        new THREE.MeshStandardMaterial({ color: 0xf1c27d })
+        skinMat
       );
       head.position.y = 1.75; head.castShadow = true;
       g.add(head);
@@ -816,7 +889,23 @@
       hair.position.set(0, 1.93, -0.01);
       g.add(hair);
 
-      // 教官：軍帽 + 藍色識別證
+      // 所有人都有雙手
+      const sleeveMat = new THREE.MeshStandardMaterial({ color: sleeveColor });
+      const mkArm = (side) => {
+        const ag = new THREE.Group();
+        ag.position.set(side * 0.42, 1.44, 0);
+        const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.48, 0.18), sleeveMat);
+        sleeve.position.y = -0.24; sleeve.castShadow = true;
+        const hand = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), skinMat);
+        hand.position.y = -0.54;
+        ag.add(sleeve, hand);
+        return ag;
+      };
+      const lArm = mkArm(-1);
+      const rArm = mkArm(1);
+      g.add(lArm, rArm);
+
+      // 教官：軍帽
       if (role === 'instructor') {
         const capTop = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.16, 0.48), new THREE.MeshStandardMaterial({ color: 0x4b5320 }));
         capTop.position.set(0, 2.04, 0);
@@ -828,14 +917,41 @@
         g.add(capTop, capBrim, emblem);
       }
 
-      // 教官與主任都要戴藍色識別證
-      if (role === 'instructor' || role === 'director') {
-        const badgeMat = new THREE.MeshStandardMaterial({ color: 0x1976d2 });
-        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.36, 0.04), badgeMat);
-        strap.position.set(0, 1.32, 0.19);
-        const card = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.05), new THREE.MeshStandardMaterial({ color: 0xbbdefb }));
+      // 教官、主任、教師都要戴識別證（深藍色掛繩 + 較淺藍色含圖片識別證）
+      if (role === 'instructor' || role === 'director' || role === 'teacher') {
+        const navyMat = new THREE.MeshStandardMaterial({ color: 0x0f1f4b }); // 深藍色掛繩
+        const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.34, 0.03), navyMat);
+        strapL.position.set(-0.07, 1.34, 0.19);
+        const strapR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.34, 0.03), navyMat);
+        strapR.position.set(0.07, 1.34, 0.19);
+        const card = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.26, 0.04), new THREE.MeshStandardMaterial({ map: TEX.idCard }));
         card.position.set(0, 1.12, 0.2);
-        g.add(strap, card);
+        g.add(strapL, strapR, card);
+      }
+
+      // 賣場顧客：拿購物籃或推購物推車
+      if (opts.prop === 'cart') {
+        const cart = new THREE.Group();
+        const basket = new THREE.Mesh(
+          new THREE.BoxGeometry(0.68, 0.42, 0.92),
+          new THREE.MeshStandardMaterial({ color: 0x90a4ae, wireframe: true })
+        );
+        basket.position.set(0, 0.68, 0.95);
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.08, 0.88), new THREE.MeshStandardMaterial({ color: 0x546e7a }));
+        base.position.set(0, 0.24, 0.95);
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.06, 0.06), new THREE.MeshStandardMaterial({ color: 0xd32f2f }));
+        handle.position.set(0, 0.92, 0.48);
+        cart.add(basket, base, handle);
+        g.add(cart);
+        lArm.rotation.x = -0.9; rArm.rotation.x = -0.9;
+      } else if (opts.prop === 'basket') {
+        const basket = new THREE.Mesh(
+          new THREE.BoxGeometry(0.42, 0.26, 0.32),
+          new THREE.MeshStandardMaterial({ color: 0xe53935 })
+        );
+        basket.position.set(0.42, 0.72, 0.15);
+        g.add(basket);
+        rArm.rotation.x = -0.45;
       }
 
       const legMat = new THREE.MeshStandardMaterial({ color: role === 'instructor' ? 0x3b4420 : 0x222831 });
@@ -846,21 +962,29 @@
       g.add(lLeg, rLeg);
       g.position.set(x, 0, z);
       scene.add(g); worldObjects.push(g);
+
       npcs.push({
-        mesh: g, lLeg, rLeg, role,
+        mesh: g, lLeg, rLeg, lArm, rArm, role,
         homeX: x, homeZ: z,
+        targetX: x, targetZ: z,
         dirX: Math.random() - 0.5, dirZ: Math.random() - 0.5,
-        state: 'idle', stunTimer: 0, scoldCooldown: 0, walkPhase: Math.random() * 6
+        state: 'idle',
+        stunTimer: 0, scoldCooldown: 0, walkPhase: Math.random() * 6,
+        wanderTimer: Math.random() * 2,
+        prop: opts.prop || null,
+        checkoutTimer: 0,
+        checkoutIdx: opts.checkoutIdx ?? -1
       });
     }
 
-    // 建立火災警報器（圖一）與緊急求救按鈕（圖二＋圖三）
     function createButton(x, y, z, rotY, type, label) {
       const g = new THREE.Group();
       let beaconMat;
+      const pointLight = new THREE.PointLight(0xff0000, 0, 14);
+      pointLight.position.set(0, 0.35, 0.5);
+      g.add(pointLight);
 
       if (type === 'fire') {
-        // 圖一：紅長方形主體 + 上方圓形紅色警示燈 + 中間黑色橫柵 + 下方暗紅圓盤按鈕
         const panel = new THREE.Mesh(
           new THREE.BoxGeometry(0.56, 1.02, 0.12),
           new THREE.MeshStandardMaterial({ color: 0xb71c1c })
@@ -868,65 +992,42 @@
         g.add(panel);
 
         beaconMat = new THREE.MeshStandardMaterial({
-          color: 0xff1744, emissive: 0x220000, emissiveIntensity: 0.15, transparent: true, opacity: 0.92
+          color: 0x880000, emissive: 0x000000, emissiveIntensity: 0, transparent: true, opacity: 0.94
         });
         const dome = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), beaconMat);
         dome.position.set(0, 0.28, 0.08);
         g.add(dome);
 
-        const grill = new THREE.Mesh(
-          new THREE.BoxGeometry(0.32, 0.18, 0.04),
-          new THREE.MeshStandardMaterial({ color: 0x1a1a1a })
-        );
+        const grill = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.04), new THREE.MeshStandardMaterial({ color: 0x1a1a1a }));
         grill.position.set(0, 0.0, 0.06);
         g.add(grill);
 
-        const disk = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.2, 0.2, 0.08, 20),
-          new THREE.MeshStandardMaterial({ color: 0x7f1d1d }) // 下面暗的
-        );
+        const disk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 20), new THREE.MeshStandardMaterial({ color: 0x7f1d1d }));
         disk.rotation.x = Math.PI / 2;
         disk.position.set(0, -0.28, 0.08);
         g.add(disk);
 
-        const sign = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.95, 0.24),
-          new THREE.MeshBasicMaterial({ map: TEX.fireSign })
-        );
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.24), new THREE.MeshBasicMaterial({ map: TEX.fireSign }));
         sign.position.set(0, 0.72, 0.07);
         g.add(sign);
       } else {
-        // 圖二：白色面板 + 紅色方形緊急按鈕 + 圖三：上方白蓋紅燈警示燈
-        const plate = new THREE.Mesh(
-          new THREE.BoxGeometry(0.38, 0.62, 0.08),
-          new THREE.MeshStandardMaterial({ color: 0xf5f5f0 })
-        );
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.62, 0.08), new THREE.MeshStandardMaterial({ color: 0xf5f5f0 }));
         g.add(plate);
 
-        const redBtn = new THREE.Mesh(
-          new THREE.BoxGeometry(0.16, 0.22, 0.08),
-          new THREE.MeshStandardMaterial({ color: 0xd50000 })
-        );
+        const redBtn = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.08), new THREE.MeshStandardMaterial({ color: 0xd50000 }));
         redBtn.position.set(0, -0.02, 0.05);
         g.add(redBtn);
 
-        // 圖三警示燈（白頂蓋 + 紅燈罩）
-        const lightTop = new THREE.Mesh(
-          new THREE.BoxGeometry(0.32, 0.22, 0.14),
-          new THREE.MeshStandardMaterial({ color: 0xf0f0f0 })
-        );
+        const lightTop = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.14), new THREE.MeshStandardMaterial({ color: 0xf0f0f0 }));
         lightTop.position.set(0, 0.66, 0.05);
         beaconMat = new THREE.MeshStandardMaterial({
-          color: 0xff1744, emissive: 0x220000, emissiveIntensity: 0.15, transparent: true, opacity: 0.92
+          color: 0x880000, emissive: 0x000000, emissiveIntensity: 0, transparent: true, opacity: 0.94
         });
         const lightRed = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.14), beaconMat);
         lightRed.position.set(0, 0.44, 0.05);
         g.add(lightTop, lightRed);
 
-        const sign = new THREE.Mesh(
-          new THREE.PlaneGeometry(1.05, 0.26),
-          new THREE.MeshBasicMaterial({ map: TEX.emergencySign })
-        );
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.26), new THREE.MeshBasicMaterial({ map: TEX.emergencySign }));
         sign.position.set(0, 0.96, 0.07);
         g.add(sign);
       }
@@ -934,7 +1035,7 @@
       g.position.set(x, y, z);
       g.rotation.y = rotY;
       scene.add(g); worldObjects.push(g);
-      buttons.push({ mesh: g, type, label, beaconMat });
+      buttons.push({ mesh: g, type, label, beaconMat, pointLight });
     }
 
     function createTower(cx, cz, type) {
@@ -968,23 +1069,67 @@
       showToast(t.type === 'tissue' ? '🧻 衛生紙塔已復原！' : '🥫 罐頭塔已復原！', 1800);
     }
 
-    // ========= 建立模式 1：超大型量販賣場 (104x104) =========
+    // 簡易碰撞避障移動（保全、教官、主任不會穿過貨架或圍牆）
+    function canOccupy(x, z, radius = 0.42) {
+      const box = new THREE.Box3(
+        new THREE.Vector3(x - radius, 0.2, z - radius),
+        new THREE.Vector3(x + radius, 1.8, z + radius)
+      );
+      return !colliders.some(c => c.intersectsBox(box));
+    }
+
+    function moveNPCWithAvoid(n, targetX, targetZ, spd, dt) {
+      const dx = targetX - n.mesh.position.x;
+      const dz = targetZ - n.mesh.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.2) return false;
+      const ux = dx / dist, uz = dz / dist;
+      const step = Math.min(dist, spd * dt);
+      const nx = n.mesh.position.x + ux * step;
+      const nz = n.mesh.position.z + uz * step;
+
+      if (canOccupy(nx, nz)) {
+        n.mesh.position.x = nx; n.mesh.position.z = nz;
+        n.mesh.rotation.y = Math.atan2(ux, uz);
+        return true;
+      }
+      // 嘗試滑向 X 或 Z 方向繞過貨架
+      if (canOccupy(nx, n.mesh.position.z)) {
+        n.mesh.position.x = nx;
+        n.mesh.rotation.y = Math.atan2(ux, 0);
+        return true;
+      }
+      if (canOccupy(n.mesh.position.x, nz)) {
+        n.mesh.position.z = nz;
+        n.mesh.rotation.y = Math.atan2(0, uz);
+        return true;
+      }
+      // 側面繞行
+      const sideX = -uz * step, sideZ = ux * step;
+      if (canOccupy(n.mesh.position.x + sideX, n.mesh.position.z + sideZ)) {
+        n.mesh.position.x += sideX; n.mesh.position.z += sideZ;
+        n.mesh.rotation.y = Math.atan2(sideX, sideZ);
+        return true;
+      }
+      if (canOccupy(n.mesh.position.x - sideX, n.mesh.position.z - sideZ)) {
+        n.mesh.position.x -= sideX; n.mesh.position.z -= sideZ;
+        n.mesh.rotation.y = Math.atan2(-sideX, -sideZ);
+        return true;
+      }
+      return false;
+    }
+
+    // ========= 建立模式 1：超大型量販賣場 =========
     function buildSupermarket() {
       scene.background = new THREE.Color(0x23272f);
       scene.fog = new THREE.Fog(0x23272f, 45, 125);
       addLightSetup(false);
 
-      const floor = new THREE.Mesh(
-        new THREE.PlaneGeometry(104, 104),
-        new THREE.MeshStandardMaterial({ map: TEX.tile })
-      );
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(104, 104), new THREE.MeshStandardMaterial({ map: TEX.tile }));
       floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
       addObj(floor);
 
-      const ceil = new THREE.Mesh(
-        new THREE.PlaneGeometry(104, 104),
-        new THREE.MeshStandardMaterial({ color: 0xe6eaee })
-      );
+      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(104, 104), new THREE.MeshStandardMaterial({ color: 0xe6eaee }));
       ceil.rotation.x = Math.PI / 2; ceil.position.y = 9.0;
       addObj(ceil);
 
@@ -1012,11 +1157,28 @@
         });
       });
 
+      // 收銀台（加入黑色傳送帶、收銀機、POS機螢幕）
       const cashMat = new THREE.MeshStandardMaterial({ color: 0x37474f });
+      const beltMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+      const posBodyMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db });
+      const screenMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
       for (let x = -28; x <= 28; x += 14) {
-        const c = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.1, 1.6), cashMat);
-        c.position.set(x, 0.55, 36); c.castShadow = true;
-        addObj(c, true);
+        const g = new THREE.Group();
+        const counter = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.1, 1.6), cashMat);
+        counter.position.set(0, 0.55, 0); counter.castShadow = true;
+        const belt = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.06, 0.9), beltMat);
+        belt.position.set(-0.8, 1.13, 0);
+        const register = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 0.65), posBodyMat);
+        register.position.set(1.2, 1.32, 0.15);
+        const posStand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.12), posBodyMat);
+        posStand.position.set(1.2, 1.65, -0.1);
+        const posScreen = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.08), screenMat);
+        posScreen.position.set(1.2, 1.92, -0.1);
+        g.add(counter, belt, register, posStand, posScreen);
+        g.position.set(x, 0, 36);
+        addObj(g, true);
+        checkoutSpots.push({ x, z: 33.8 });
+        createNPC(x, 38.2, 'staff', 0x2e7d32); // 收銀員
       }
 
       const fridgeMat = new THREE.MeshStandardMaterial({ color: 0x81d4fa, metalness: 0.3, roughness: 0.25 });
@@ -1035,18 +1197,20 @@
       createTower(-10, 22, 'tissue');
       createTower(10, 22, 'can');
 
-      // 牆上火災警報器 & 緊急求救按鈕（全場連動警示燈）
-      createButton(-51.1, 1.8, 16, Math.PI / 2, 'fire', '火災警報器 (長按播放 fire.mp3)');
-      createButton(51.1, 1.8, 16, -Math.PI / 2, 'emergency', '緊急求救按鈕 (短按播放 alarm.mp3)');
-      createButton(-51.1, 1.8, -24, Math.PI / 2, 'emergency', '緊急求救按鈕 (短按播放 alarm.mp3)');
-      createButton(51.1, 1.8, -24, -Math.PI / 2, 'fire', '火災警報器 (長按播放 fire.mp3)');
+      // 牆上火災警報器 & 緊急求救按鈕（不顯示檔名）
+      createButton(-51.1, 1.8, 16, Math.PI / 2, 'fire', '火災警報器（長按觸發）');
+      createButton(51.1, 1.8, 16, -Math.PI / 2, 'emergency', '緊急求救按鈕（點擊觸發）');
+      createButton(-51.1, 1.8, -24, Math.PI / 2, 'emergency', '緊急求救按鈕（點擊觸發）');
+      createButton(51.1, 1.8, -24, -Math.PI / 2, 'fire', '火災警報器（長按觸發）');
 
+      // 顧客（部分推推車、部分拿籃子，且會自由走動與輪流去收銀台結帳）
       const custColors = [0x3498db, 0xe67e22, 0x9b59b6, 0x1abc9c, 0xf1c40f, 0xe84393];
       for (let i = 0; i < 14; i++) {
-        createNPC((Math.random() - 0.5) * 76, (Math.random() - 0.5) * 76, 'customer', custColors[i % custColors.length]);
+        const prop = i % 3 === 0 ? 'cart' : (i % 3 === 1 ? 'basket' : null);
+        createNPC((Math.random() - 0.5) * 60, -30 + Math.random() * 54, 'customer', custColors[i % custColors.length], 0x222222, { prop, checkoutIdx: i % checkoutSpots.length });
       }
-      for (let i = 0; i < 5; i++) {
-        createNPC((i - 2) * 16, -34, 'staff', 0x2e7d32);
+      for (let i = 0; i < 3; i++) {
+        createNPC((i - 1) * 18, -36, 'staff', 0x2e7d32);
       }
       createNPC(-38, 28, 'security', 0x1a237e);
       createNPC(38, 28, 'security', 0x1a237e);
@@ -1056,37 +1220,25 @@
       playerPos.set(0, 0, 44); playerFacing = Math.PI; camYaw = 0;
     }
 
-    // ========= 建立模式 2：大型校園 + 大門口（只進不出）+ 四面雙向翻牆 + 校外街道 =========
+    // ========= 建立模式 2：大型校園 =========
     function buildSchool() {
       scene.background = new THREE.Color(0x87ceeb);
       scene.fog = new THREE.Fog(0x87ceeb, 60, 175);
       addLightSetup(true);
 
-      const streetGround = new THREE.Mesh(
-        new THREE.PlaneGeometry(240, 240),
-        new THREE.MeshStandardMaterial({ map: TEX.asphalt })
-      );
+      const streetGround = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshStandardMaterial({ map: TEX.asphalt }));
       streetGround.rotation.x = -Math.PI / 2; streetGround.position.y = -0.02;
       addObj(streetGround);
 
-      const campusGrass = new THREE.Mesh(
-        new THREE.PlaneGeometry(92, 92),
-        new THREE.MeshStandardMaterial({ map: TEX.grass })
-      );
+      const campusGrass = new THREE.Mesh(new THREE.PlaneGeometry(92, 92), new THREE.MeshStandardMaterial({ map: TEX.grass }));
       campusGrass.rotation.x = -Math.PI / 2; campusGrass.receiveShadow = true;
       addObj(campusGrass);
 
-      const track = new THREE.Mesh(
-        new THREE.PlaneGeometry(54, 42),
-        new THREE.MeshStandardMaterial({ map: TEX.track })
-      );
+      const track = new THREE.Mesh(new THREE.PlaneGeometry(54, 42), new THREE.MeshStandardMaterial({ map: TEX.track }));
       track.rotation.x = -Math.PI / 2; track.position.set(0, 0.02, 12);
       addObj(track);
 
-      const court = new THREE.Mesh(
-        new THREE.PlaneGeometry(26, 15),
-        new THREE.MeshStandardMaterial({ color: 0x2e7d32 })
-      );
+      const court = new THREE.Mesh(new THREE.PlaneGeometry(26, 15), new THREE.MeshStandardMaterial({ color: 0x2e7d32 }));
       court.rotation.x = -Math.PI / 2; court.position.set(0, 0.04, 12);
       addObj(court);
 
@@ -1100,14 +1252,13 @@
       const stage = new THREE.Mesh(new THREE.BoxGeometry(14, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0xd7ccc8 }));
       stage.position.set(0, 0.7, -14); stage.castShadow = true; addObj(stage, true);
 
-      // 四面紅磚圍牆（南牆中間留出 10 單位寬大門口 x: -5 ~ 5）
       const brickMat = new THREE.MeshStandardMaterial({ map: TEX.brick });
       const wallDefs = [
-        { x: -26, z: 46, w: 42, d: 1.4 },  // 南牆左段
-        { x: 26, z: 46, w: 42, d: 1.4 },   // 南牆右段
-        { x: 0, z: -46, w: 94, d: 1.4 },   // 北牆
-        { x: -46, z: 0, w: 1.4, d: 94 },   // 西牆
-        { x: 46, z: 0, w: 1.4, d: 94 }     // 東牆
+        { x: -26, z: 46, w: 42, d: 1.4 },
+        { x: 26, z: 46, w: 42, d: 1.4 },
+        { x: 0, z: -46, w: 94, d: 1.4 },
+        { x: -46, z: 0, w: 1.4, d: 94 },
+        { x: 46, z: 0, w: 1.4, d: 94 }
       ];
       wallDefs.forEach(wd => {
         const wMesh = new THREE.Mesh(new THREE.BoxGeometry(wd.w, 2.7, wd.d), brickMat);
@@ -1115,7 +1266,6 @@
         addObj(wMesh, true);
       });
 
-      // 大門口柱子與牌樓標示
       const pillarMat = new THREE.MeshStandardMaterial({ color: 0x5d4037 });
       const pL = new THREE.Mesh(new THREE.BoxGeometry(1.8, 4.4, 1.8), pillarMat); pL.position.set(-5.2, 2.2, 46); addObj(pL, true);
       const pR = new THREE.Mesh(new THREE.BoxGeometry(1.8, 4.4, 1.8), pillarMat); pR.position.set(5.2, 2.2, 46); addObj(pR, true);
@@ -1123,10 +1273,9 @@
       const gateSign = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 1.4), new THREE.MeshBasicMaterial({ map: TEX.gateSign }));
       gateSign.position.set(0, 5.7, 46.85); addObj(gateSign);
 
-      // 校門警衛
-      createNPC(6.8, 42.5, 'security', 0x1a237e);
+      // 校門警衛：永遠駐守門口，不會跟著去抓人
+      createNPC(6.8, 42.5, 'gateGuard', 0x1a237e);
 
-      // 校外街道標線與行駛車輛
       const lineMat = new THREE.MeshBasicMaterial({ color: 0xffd54f });
       for (let i = -90; i <= 90; i += 14) {
         const l1 = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.45), lineMat);
@@ -1146,10 +1295,7 @@
 
       const carColors = [0xe53935, 0x1e88e5, 0xfdd835, 0xf5f5f5, 0x43a047];
       for (let i = 0; i < 6; i++) {
-        const car = new THREE.Mesh(
-          new THREE.BoxGeometry(4.6, 1.5, 2.2),
-          new THREE.MeshStandardMaterial({ color: carColors[i % carColors.length] })
-        );
+        const car = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.5, 2.2), new THREE.MeshStandardMaterial({ color: carColors[i % carColors.length] }));
         const laneZ = i % 2 === 0 ? 55 : 61;
         car.position.set(-70 + i * 28, 0.75, laneZ);
         car.castShadow = true;
@@ -1157,22 +1303,19 @@
         streetCars.push({ mesh: car, dir: i % 2 === 0 ? 1 : -1, speed: 9 + Math.random() * 5 });
       }
 
-      // 走廊火災警報器 & 緊急求救按鈕
-      createButton(-14, 1.8, -21.8, 0, 'fire', '火災警報器 (長按播放 fire.mp3)');
-      createButton(14, 1.8, -21.8, 0, 'emergency', '緊急求救按鈕 (短按播放 alarm.mp3)');
+      createButton(-14, 1.8, -21.8, 0, 'fire', '火災警報器（長按觸發）');
+      createButton(14, 1.8, -21.8, 0, 'emergency', '緊急求救按鈕（點擊觸發）');
 
-      // 大量同學、老師、主任與教官
       for (let i = 0; i < 16; i++) {
-        createNPC((Math.random() - 0.5) * 60, -10 + Math.random() * 44, 'student', i % 2 === 0 ? 0x5dade2 : 0xf5b041);
+        createNPC((Math.random() - 0.5) * 56, -8 + Math.random() * 40, 'student', i % 2 === 0 ? 0x5dade2 : 0xf5b041);
       }
       for (let i = 0; i < 4; i++) {
         createNPC(-22 + i * 15, -18, 'teacher', 0x27ae60);
       }
-      createNPC(-8, -15, 'director', 0x81d4fa);
-      createNPC(8, -15, 'director', 0x81d4fa);
+      // 主任只有一位
+      createNPC(0, -18, 'director', 0x81d4fa);
       createNPC(-24, 24, 'instructor', 0x4a5d23);
       createNPC(24, 24, 'instructor', 0x4a5d23);
-      createNPC(0, -16, 'instructor', 0x4a5d23);
 
       playerPos.set(0, 0, 26); playerFacing = Math.PI; camYaw = 0;
     }
@@ -1199,6 +1342,7 @@
 
       score = 0; wanted = false; escapeTimer = 0;
       alarmActive = false; holdProgress = 0; restoreProgress = 0;
+      playerVelX = 0; playerVelZ = 0; wasNearGate = false;
       isRunning = true; isPaused = false;
 
       document.getElementById('lobbyScreen').style.display = 'none';
@@ -1350,7 +1494,6 @@
       if (currentMode !== 'school') return false;
       const absX = Math.abs(playerPos.x);
       const absZ = Math.abs(playerPos.z);
-      // 避開大門口區域 (x: -5.5 ~ 5.5, z > 42)
       if (playerPos.z > 42 && Math.abs(playerPos.x) < 5.5) return false;
       return (absX > 42.5 && absX < 49.5 && absZ <= 47.5) || (absZ > 42.5 && absZ < 49.5 && absX <= 47.5);
     }
@@ -1367,9 +1510,15 @@
         if (inside) {
           score += 300;
           document.getElementById('scoreBadge').textContent = `瘋狂指數：${score}`;
-          triggerWanted(playerName ? `教官：「${playerName}！別翻牆逃跑！」` : '你翻出校園到街道上了！教官追出來了！');
+          triggerWanted(playerName ? `教官：「${playerName}！別翻牆逃跑！」` : '你翻出校園到街道上了！教官從大門追出來了！');
         } else {
-          showToast('你翻回校園裡面了！', 2000);
+          // 翻回校內時，教官與主任立即走回原崗位
+          wanted = false;
+          document.getElementById('wantedBadge').style.display = 'none';
+          npcs.forEach(n => {
+            if (n.role === 'instructor' || n.role === 'director') n.state = 'returning';
+          });
+          showToast('你翻回校園裡面了！教官與主任已返回崗位。', 2200);
         }
         return;
       }
@@ -1392,7 +1541,7 @@
       document.getElementById('scoreBadge').textContent = `瘋狂指數：${score}`;
       document.getElementById('alarmOverlay').classList.add('active');
       document.getElementById('alarmBadge').style.display = 'block';
-      document.getElementById('alarmBadge').textContent = type === 'fire' ? '🔥 火災警報器響起中 (fire.mp3)' : '⚠️ 緊急求救按鈕響起中 (alarm.mp3)';
+      document.getElementById('alarmBadge').textContent = type === 'fire' ? '🔥 火災警報器響起中' : '⚠️ 緊急求救警報響起中';
 
       const audio = type === 'fire' ? fireAudio : alarmAudio;
       currentAlarmAudio = audio;
@@ -1402,10 +1551,10 @@
         showToast('（找不到對應音檔，改用模擬警報倒數）');
       });
 
-      showToast(type === 'fire' ? '🔥 火災警報器大作！全場警示燈連動閃爍！' : '⚠️ 緊急求救按鈕觸發！全場警示燈連動閃爍！');
+      showToast(type === 'fire' ? '🔥 火災警報器大作！全場警示燈連動閃紅燈！' : '⚠️ 緊急求救按鈕觸發！全場警示燈連動閃紅燈！');
       npcs.forEach(n => {
         if (n.role === 'security' || n.role === 'instructor' || n.role === 'director') n.state = 'scold';
-        else n.state = 'panic';
+        else if (n.role !== 'gateGuard') n.state = 'panic';
       });
     }
 
@@ -1424,20 +1573,20 @@
       let hit = false;
       for (const n of npcs) {
         if (n.mesh.position.distanceTo(playerPos) < 3.2) {
-          n.stunTimer = 2.0;
+          n.stunTimer = 2.6; // 給玩家逃跑時間，不會一打馬上被抓
           const dx = n.mesh.position.x - playerPos.x;
           const dz = n.mesh.position.z - playerPos.z;
           const len = Math.hypot(dx, dz) || 1;
-          n.mesh.position.x += (dx / len) * 1.1;
-          n.mesh.position.z += (dz / len) * 1.1;
+          n.mesh.position.x += (dx / len) * 2.2;
+          n.mesh.position.z += (dz / len) * 2.2;
           hit = true;
           score += 150;
           document.getElementById('scoreBadge').textContent = `瘋狂指數：${score}`;
           playPunchSFX();
           triggerWanted(
             currentMode === 'supermarket'
-              ? (playerName ? `保全：「${playerName}！敢在賣場動手！」` : '你動手打人！保全開始追捕你！')
-              : (playerName ? `教官：「${playerName}！竟然敢打人！」` : '你動手打人！教官開始追捕你！')
+              ? (playerName ? `保全：「${playerName}！敢在賣場動手！」` : '你動手打人！快跑，保全要追來了！')
+              : (playerName ? `教官：「${playerName}！竟然敢打人！」` : '你動手打人！快跑，教官要追來了！')
           );
           break;
         }
@@ -1464,24 +1613,26 @@
 
         const fwdX = -Math.sin(camYaw), fwdZ = -Math.cos(camYaw);
         const rgtX = Math.cos(camYaw), rgtZ = -Math.sin(camYaw);
-        let vx = (fwdX * moveZ + rgtX * moveX);
-        let vz = (fwdZ * moveZ + rgtZ * moveX);
-        const vLen = Math.hypot(vx, vz);
-        if (vLen > 1) { vx /= vLen; vz /= vLen; }
+        let vx = (fwdX * moveZ + rgtX * moveX) + playerVelX;
+        let vz = (fwdZ * moveZ + rgtZ * moveX) + playerVelZ;
+        playerVelX *= 0.88;
+        playerVelZ *= 0.88;
 
+        const vLen = Math.hypot(vx, vz);
+        if (vLen > 1 && Math.hypot(playerVelX, playerVelZ) < 0.5) { vx /= vLen; vz /= vLen; }
         if (vLen > 0.05) playerFacing = Math.atan2(vx, vz);
 
         let nextX = playerPos.x + vx * speed * dt;
         let nextZ = playerPos.z + vz * speed * dt;
 
-        // 學校大門口：只進不出！從裡面靠近大門 (x: -5~5, z 想超過 45.2) 警衛會喝斥擋住
+        // 大門口只進不出：每次從校內接近門口，警衛都喝斥一次
+        const nearGateNow = currentMode === 'school' && Math.abs(playerPos.x) < 5.5 && playerPos.z > 40.5 && playerPos.z < 46.2;
+        if (nearGateNow && !wasNearGate) {
+          showToast(`警衛喝斥：「${getCallName('同學')}！大門只進不出，不准出去！」`, 2400);
+        }
+        wasNearGate = nearGateNow;
         if (currentMode === 'school' && Math.abs(playerPos.x) < 5.0 && playerPos.z < 45.2 && nextZ >= 45.2) {
           nextZ = 45.1;
-          gateScoldCooldown -= dt;
-          if (gateScoldCooldown <= 0) {
-            gateScoldCooldown = 2.6;
-            showToast(`警衛喝斥：「${getCallName('同學')}！大門只進不出，不准出去！」`);
-          }
         }
 
         const pBoxX = new THREE.Box3(new THREE.Vector3(nextX - 0.35, 0.2, playerPos.z - 0.35), new THREE.Vector3(nextX + 0.35, 1.8, playerPos.z + 0.35));
@@ -1509,23 +1660,37 @@
           pRightArm.rotation.x = punchAnim > 0 ? -1.4 * Math.sin(punchAnim * Math.PI) : 0;
         }
 
+        // 第三人稱攝影機跟隨 — 強制限制在賣場內壁範圍，絕不穿牆到牆後
         const camDist = 7.2;
         const camHeight = 2.6 + Math.sin(camPitch) * camDist;
         const horizDist = Math.cos(camPitch) * camDist;
-        camera.position.set(
-          playerPos.x + Math.sin(camYaw) * horizDist,
-          playerPos.y + camHeight,
-          playerPos.z + Math.cos(camYaw) * horizDist
-        );
+        let camX = playerPos.x + Math.sin(camYaw) * horizDist;
+        let camY = playerPos.y + camHeight;
+        let camZ = playerPos.z + Math.cos(camYaw) * horizDist;
+        if (currentMode === 'supermarket') {
+          camX = Math.max(-50.2, Math.min(50.2, camX));
+          camZ = Math.max(-50.2, Math.min(50.2, camZ));
+          camY = Math.min(8.4, camY);
+        }
+        camera.position.set(camX, camY, camZ);
         camera.lookAt(playerPos.x, playerPos.y + 1.4, playerPos.z);
 
+        // 街道汽車移動與撞飛玩家
         streetCars.forEach(c => {
           c.mesh.position.x += c.dir * c.speed * dt;
           if (c.mesh.position.x > 105) c.mesh.position.x = -105;
           if (c.mesh.position.x < -105) c.mesh.position.x = 105;
+          if (currentMode === 'school' && Math.abs(playerPos.x - c.mesh.position.x) < 2.6 && Math.abs(playerPos.z - c.mesh.position.z) < 1.7 && playerPos.y < 1.8) {
+            playerVelX = c.dir * 3.8;
+            playerVelZ = (playerPos.z >= c.mesh.position.z ? 1 : -1) * 4.5;
+            playerVelY = 7.8;
+            onGround = false;
+            playCrashSFX();
+            showToast('💥 你被車子撞飛彈開了！', 1800);
+          }
         });
 
-        // 撞倒高塔與物理更新
+        // 高塔碰撞與復原
         let nearCollapsedTower = null;
         for (const t of towers) {
           const distT = Math.hypot(playerPos.x - t.x, playerPos.z - t.z);
@@ -1565,7 +1730,7 @@
           });
         }
 
-        // 互動提示：警報器、翻牆（雙向）、倒塌高塔復原
+        // 互動提示
         const promptEl = document.getElementById('interactPrompt');
         const holdWrap = document.getElementById('holdProgressWrap');
         const holdBar = document.getElementById('holdProgressBar');
@@ -1596,10 +1761,7 @@
           if (keys['KeyF'] || touchActionHeld) {
             restoreProgress += dt * 0.9;
             holdBar.style.width = `${Math.min(100, restoreProgress * 100)}%`;
-            if (restoreProgress >= 1) {
-              restoreProgress = 0;
-              restoreTower(nearCollapsedTower);
-            }
+            if (restoreProgress >= 1) { restoreProgress = 0; restoreTower(nearCollapsedTower); }
           } else {
             restoreProgress = Math.max(0, restoreProgress - dt * 1.5);
             holdBar.style.width = `${restoreProgress * 100}%`;
@@ -1623,13 +1785,17 @@
           holdProgress = 0;
         }
 
-        // 全場同類型警示燈連動閃爍
+        // 全場同類型警示燈閃紅燈（明暗切換）
         if (alarmActive) {
-          const pulse = Math.sin(now * 0.018) > 0 ? 2.2 : 0.25;
+          const isLit = Math.floor(now / 260) % 2 === 0;
           buttons.forEach(b => {
             if (b.beaconMat && b.type === activeAlarmType) {
-              b.beaconMat.emissive.setHex(0xff0000);
-              b.beaconMat.emissiveIntensity = pulse;
+              b.beaconMat.color.setHex(isLit ? 0xff1744 : 0x550000);
+              b.beaconMat.emissive.setHex(isLit ? 0xff0000 : 0x000000);
+              b.beaconMat.emissiveIntensity = isLit ? 3.0 : 0.0;
+            }
+            if (b.pointLight && b.type === activeAlarmType) {
+              b.pointLight.intensity = isLit ? 2.5 : 0.0;
             }
           });
           if (!currentAlarmAudio || currentAlarmAudio.paused) {
@@ -1638,26 +1804,43 @@
           }
         }
 
-        // NPC AI
+        // NPC AI（全部會自由走動、顧客輪流結帳、教官主任從大門進出不穿牆、警衛永遠留門口）
         for (const n of npcs) {
           if (n.stunTimer > 0) { n.stunTimer -= dt; continue; }
           const dx = playerPos.x - n.mesh.position.x;
           const dz = playerPos.z - n.mesh.position.z;
           const dist = Math.hypot(dx, dz) || 1;
-          let spd = 0;
+          let moved = false;
 
-          if (wanted && (n.role === 'security' || n.role === 'instructor' || n.role === 'director')) {
-            spd = 5.4;
-            n.mesh.position.x += (dx / dist) * spd * dt;
-            n.mesh.position.z += (dz / dist) * spd * dt;
-            n.mesh.rotation.y = Math.atan2(dx, dz);
+          if (n.role === 'gateGuard') {
+            if (Math.hypot(n.homeX - n.mesh.position.x, n.homeZ - n.mesh.position.z) > 0.4) {
+              moved = moveNPCWithAvoid(n, n.homeX, n.homeZ, 3.2, dt);
+            } else {
+              n.mesh.rotation.y = Math.atan2(dx, dz);
+            }
+          } else if (wanted && (n.role === 'security' || n.role === 'instructor' || n.role === 'director')) {
+            let tx = playerPos.x, tz = playerPos.z;
+            if (currentMode === 'school') {
+              const npcIn = isInsideSchool(n.mesh.position.x, n.mesh.position.z);
+              const plrIn = isInsideSchool(playerPos.x, playerPos.z);
+              if (npcIn !== plrIn) {
+                tx = 0; tz = npcIn ? 48.0 : 42.0;
+              }
+            }
+            moved = moveNPCWithAvoid(n, tx, tz, 5.2, dt);
             if (dist < 1.35) endGameCaught(n.role === 'security' ? '你被賣場保全抓住了！' : '你被教官／主任抓回學務處了！');
+          } else if (n.state === 'returning') {
+            let tx = n.homeX, tz = n.homeZ;
+            if (currentMode === 'school' && !isInsideSchool(n.mesh.position.x, n.mesh.position.z)) {
+              tx = 0; tz = 42.0;
+            }
+            moved = moveNPCWithAvoid(n, tx, tz, 4.0, dt);
+            if (Math.hypot(n.homeX - n.mesh.position.x, n.homeZ - n.mesh.position.z) < 0.8) {
+              n.state = 'idle';
+            }
           } else if (n.state === 'scold') {
             if (dist > 3.2) {
-              spd = 4.0;
-              n.mesh.position.x += (dx / dist) * spd * dt;
-              n.mesh.position.z += (dz / dist) * spd * dt;
-              n.mesh.rotation.y = Math.atan2(dx, dz);
+              moved = moveNPCWithAvoid(n, playerPos.x, playerPos.z, 3.8, dt);
             } else {
               n.scoldCooldown -= dt;
               if (n.scoldCooldown <= 0) {
@@ -1672,18 +1855,61 @@
               }
             }
           } else if (n.state === 'panic') {
-            spd = 4.8;
-            if (Math.random() < 0.03) { n.dirX = Math.random() - 0.5; n.dirZ = Math.random() - 0.5; }
-            const dl = Math.hypot(n.dirX, n.dirZ) || 1;
-            n.mesh.position.x += (n.dirX / dl) * spd * dt;
-            n.mesh.position.z += (n.dirZ / dl) * spd * dt;
-            n.mesh.rotation.y = Math.atan2(n.dirX, n.dirZ);
+            n.wanderTimer -= dt;
+            if (n.wanderTimer <= 0) {
+              n.wanderTimer = 1.0 + Math.random() * 1.2;
+              const range = currentMode === 'supermarket' ? 42 : 34;
+              n.targetX = (Math.random() - 0.5) * 2 * range;
+              n.targetZ = (Math.random() - 0.5) * 2 * range;
+            }
+            moved = moveNPCWithAvoid(n, n.targetX, n.targetZ, 4.8, dt);
+          } else if (n.role === 'customer' && checkoutSpots.length > 0) {
+            if (n.checkoutTimer > 0) {
+              n.checkoutTimer -= dt;
+              if (n.checkoutTimer <= 0) {
+                n.targetX = (Math.random() - 0.5) * 60;
+                n.targetZ = -30 + Math.random() * 52;
+              }
+            } else {
+              if (Math.hypot(n.targetX - n.mesh.position.x, n.targetZ - n.mesh.position.z) < 1.2) {
+                if (Math.random() < 0.35) {
+                  const sp = checkoutSpots[n.checkoutIdx % checkoutSpots.length];
+                  n.targetX = sp.x; n.targetZ = sp.z;
+                  n.checkoutTimer = 3.5;
+                } else {
+                  n.targetX = (Math.random() - 0.5) * 64;
+                  n.targetZ = -34 + Math.random() * 56;
+                }
+              }
+              moved = moveNPCWithAvoid(n, n.targetX, n.targetZ, 2.2, dt);
+            }
+          } else if (n.role === 'student' || n.role === 'teacher' || n.role === 'staff') {
+            n.wanderTimer -= dt;
+            if (n.wanderTimer <= 0 || Math.hypot(n.targetX - n.mesh.position.x, n.targetZ - n.mesh.position.z) < 1.2) {
+              n.wanderTimer = 2.5 + Math.random() * 3.0;
+              if (currentMode === 'school') {
+                n.targetX = n.role === 'student' ? (Math.random() - 0.5) * 52 : (Math.random() - 0.5) * 40;
+                n.targetZ = n.role === 'student' ? (-8 + Math.random() * 38) : (-20 + Math.random() * 14);
+              } else {
+                n.targetX = n.homeX + (Math.random() - 0.5) * 14;
+                n.targetZ = n.homeZ + (Math.random() - 0.5) * 10;
+              }
+            }
+            if (currentMode === 'supermarket' && n.homeZ > 36) {
+              moved = false;
+            } else {
+              moved = moveNPCWithAvoid(n, n.targetX, n.targetZ, 2.0, dt);
+            }
           }
 
-          if (spd > 0) {
-            n.walkPhase += dt * spd * 2.5;
+          if (moved) {
+            n.walkPhase += dt * 7.5;
             n.lLeg.rotation.x = Math.sin(n.walkPhase) * 0.5;
             n.rLeg.rotation.x = -Math.sin(n.walkPhase) * 0.5;
+            if (n.prop !== 'cart') {
+              n.lArm.rotation.x = -Math.sin(n.walkPhase) * 0.4;
+              if (n.prop !== 'basket') n.rArm.rotation.x = Math.sin(n.walkPhase) * 0.4;
+            }
           } else {
             n.lLeg.rotation.x = 0; n.rLeg.rotation.x = 0;
           }
@@ -1697,7 +1923,10 @@
             score += 300;
             document.getElementById('scoreBadge').textContent = `瘋狂指數：${score}`;
             document.getElementById('wantedBadge').style.display = 'none';
-            showToast('🎉 逃脫成功！瘋狂指數 +300，可以繼續大鬧！', 3200);
+            npcs.forEach(n => {
+              if (n.role === 'security' || n.role === 'instructor' || n.role === 'director') n.state = 'returning';
+            });
+            showToast('🎉 逃脫成功！瘋狂指數 +300，追捕者正在返回原崗位！', 3200);
           }
         }
       }
