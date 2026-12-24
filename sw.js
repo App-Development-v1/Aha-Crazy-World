@@ -1,9 +1,11 @@
-const CACHE_NAME = 'crazy-world-v1';
+const CACHE_NAME = 'crazy-world-v2';
 const URLS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
   './icon_crazy.png',
+  './fire.mp3',
+  './alarm.mp3',
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'
 ];
 
