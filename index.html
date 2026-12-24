@@ -62,20 +62,32 @@
     html { background: #0c0f1c; }
     body { background: transparent; }
     body::before, body::after {
-      content: ""; position: fixed; z-index: -1; pointer-events: none;
-      top: 0; bottom: 0; width: 50%;
-      background: url(bg-landscape.png) no-repeat / cover;
+      content: "";
+      position: fixed;
+      z-index: -1;
+      pointer-events: none;
+      top: 0;
+      bottom: 0;
+      width: 50%;
+      background-image: url('bg-landscape.png');
+      background-repeat: no-repeat;
+      background-size: cover;
     }
-    body::before { left: 0;  background-position: left center; }
+    body::before { left: 0; background-position: left center; }
     body::after  { right: 0; background-position: right center; }
 
     @media (orientation: portrait) {
       body::before, body::after {
-        left: 0; right: 0; width: 100%; height: 50%;
-        background-image: url(bg-portrait.png);
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: 50%;
+        background-image: url('bg-portrait.png');
+        background-repeat: no-repeat;
+        background-size: cover;
       }
-      body::before { top: 0;    bottom: auto; background-position: center top; }
-      body::after  { bottom: 0; top: auto;    background-position: center bottom; }
+      body::before { top: 0; bottom: auto; background-position: center top; }
+      body::after  { bottom: 0; top: auto; background-position: center bottom; }
     }
 
     #gameCanvas {
@@ -223,12 +235,12 @@
       max-width: 88vw;
     }
 
-    /* 大廳與選單：支援橫式與上下滑動 */
+    /* 大廳與選單：半透明讓背景圖透出，支援橫式與上下滑動 */
     .overlay-screen {
       position: fixed;
       inset: 0;
-      background: rgba(15, 18, 28, 0.94);
-      backdrop-filter: blur(8px);
+      background: rgba(12, 15, 28, 0.55);
+      backdrop-filter: blur(4px);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -257,9 +269,10 @@
       -webkit-text-fill-color: transparent;
     }
     .game-subtitle {
-      color: #ccc;
+      color: #f1f5f9;
       margin: 0 0 16px;
       font-size: 14px;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.8);
     }
     .player-name-box {
       margin-bottom: 18px;
@@ -273,10 +286,11 @@
       font-size: 14px;
       color: #ffd93d;
       font-weight: 700;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.8);
     }
     #playerNameInput {
-      background: rgba(255,255,255,0.1);
-      border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(0,0,0,0.45);
+      border: 1px solid rgba(255,255,255,0.45);
       border-radius: 10px;
       padding: 8px 14px;
       color: #fff;
@@ -287,7 +301,7 @@
     }
     #playerNameInput:focus {
       border-color: #ffd93d;
-      background: rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.65);
     }
     .mode-grid {
       display: grid;
@@ -296,8 +310,8 @@
       width: 100%;
     }
     .mode-card {
-      background: rgba(255,255,255,0.08);
-      border: 2px solid rgba(255,255,255,0.18);
+      background: rgba(15, 20, 34, 0.72);
+      border: 2px solid rgba(255,255,255,0.28);
       border-radius: 16px;
       padding: 16px;
       cursor: pointer;
@@ -307,20 +321,21 @@
     .mode-card:hover {
       transform: translateY(-3px);
       border-color: #ffd93d;
-      background: rgba(255,255,255,0.14);
+      background: rgba(20, 26, 44, 0.85);
     }
     .mode-card.disabled {
-      opacity: 0.55;
+      opacity: 0.6;
       cursor: not-allowed;
     }
     .mode-card h3 { margin: 0 0 6px; font-size: 18px; color: #ffd93d; }
-    .mode-card p { margin: 0; font-size: 13px; color: #ddd; line-height: 1.48; }
+    .mode-card p { margin: 0; font-size: 13px; color: #eee; line-height: 1.48; }
     .controls-hint {
       margin-top: 18px;
       font-size: 12px;
-      color: #aaa;
+      color: #e2e8f0;
       max-width: 780px;
       line-height: 1.6;
+      text-shadow: 0 2px 5px rgba(0,0,0,0.9);
     }
     .menu-btn {
       width: 240px;
@@ -335,18 +350,20 @@
       color: #111;
     }
     .menu-btn.secondary {
-      background: rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.5);
       color: #fff;
-      border: 1px solid rgba(255,255,255,0.3);
+      border: 1px solid rgba(255,255,255,0.35);
     }
 
-    /* 手機平板觸控介面 */
+    /* 手機平板觸控介面：提高層級並強制硬體加速避免 WebGL 繪圖層遮擋 */
     #touchControls {
       position: fixed;
       inset: 0;
       pointer-events: none;
-      z-index: 25;
+      z-index: 40;
       display: none;
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
     }
     #joystickZone {
       position: absolute;
@@ -355,10 +372,12 @@
       width: 122px;
       height: 122px;
       border-radius: 50%;
-      background: rgba(255,255,255,0.12);
-      border: 2px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.16);
+      border: 2px solid rgba(255,255,255,0.45);
       pointer-events: auto;
       touch-action: none;
+      will-change: transform;
+      transform: translateZ(0);
     }
     #joystickKnob {
       position: absolute;
@@ -369,8 +388,9 @@
       margin-left: -25px;
       margin-top: -25px;
       border-radius: 50%;
-      background: rgba(255,255,255,0.6);
+      background: rgba(255,255,255,0.72);
       pointer-events: none;
+      will-change: transform;
     }
     .action-pad {
       position: absolute;
@@ -380,6 +400,7 @@
       grid-template-columns: repeat(2, 64px);
       gap: 10px;
       pointer-events: auto;
+      transform: translateZ(0);
     }
     .touch-btn {
       width: 64px;
@@ -452,14 +473,14 @@
     </div>
   </div>
 
-  <!-- 大廳（可上下滑動，支援手機橫式） -->
+  <!-- 大廳 -->
   <div class="overlay-screen" id="lobbyScreen">
     <div class="overlay-inner">
       <h1 class="game-title">啊哈！瘋狂世界！</h1>
       <p class="game-subtitle">第三人稱擬真惡搞發洩模擬器 — 支援電腦與手機平板（直式／橫式）</p>
       <div class="player-name-box">
-        <label for="playerNameInput">你的名字（可留空）：</label>
-        <input type="text" id="playerNameInput" maxlength="12" placeholder="輸入後 NPC 會叫你名字" />
+        <label for="playerNameInput">你的名字（僅限學校 NPC 會叫）：</label>
+        <input type="text" id="playerNameInput" maxlength="12" placeholder="輸入後教官主任會叫你" />
       </div>
       <div class="mode-grid">
         <div class="mode-card" onclick="startGame('supermarket')">
@@ -468,7 +489,7 @@
         </div>
         <div class="mode-card" onclick="startGame('school')">
           <h3>🏫 校園翻牆大作戰</h3>
-          <p>大門口只進不出，每次靠近警衛都會喝斥且不會離崗追人！四面圍牆可雙向翻越，唯一主任、教官與老師皆配戴藍掛繩識別證。</p>
+          <p>大門口只進不出，每次靠近警衛都會喝斥且不會離崗追人！司令台可跳上去，上面有三根旗杆與中華民國國旗；四面圍牆可雙向翻越。</p>
         </div>
         <div class="mode-card disabled">
           <h3>❓ 神秘第三模式</h3>
@@ -504,7 +525,7 @@
   </div>
 
   <script>
-    // ========= 音效引擎 (MP3 + Web Audio API) =========
+    // ========= 音效引擎 (MP3 + 手機解鎖 + Web Audio 備援) =========
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
     function ensureAudio() {
@@ -532,6 +553,24 @@
     fireAudio.preload = 'auto';
     alarmAudio.preload = 'auto';
     let currentAlarmAudio = null;
+    let audioUnlocked = false;
+    let sirenFallbackTick = 0;
+
+    function unlockMobileAudios() {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
+      [fireAudio, alarmAudio].forEach(a => {
+        const prevVol = a.volume;
+        a.volume = 0;
+        const p = a.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => { a.pause(); a.currentTime = 0; a.volume = prevVol; })
+           .catch(() => { a.volume = prevVol; });
+        } else {
+          a.volume = prevVol;
+        }
+      });
+    }
 
     function clearAlarmState(showMsg = true) {
       alarmActive = false;
@@ -589,6 +628,34 @@
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(text, w / 2, h / 2);
       });
+    }
+
+    function makeROCFlagTexture() {
+      const c = document.createElement('canvas');
+      c.width = 300; c.height = 200;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fe0000';
+      ctx.fillRect(0, 0, 300, 200);
+      ctx.fillStyle = '#000095';
+      ctx.fillRect(0, 0, 150, 100);
+      const cx = 75, cy = 50;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      for (let i = 0; i < 24; i++) {
+        const angle = (i * Math.PI) / 12 - Math.PI / 2;
+        const r = i % 2 === 0 ? 37 : 19;
+        const x = cx + Math.cos(angle) * r;
+        const y = cy + Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#000095';
+      ctx.beginPath(); ctx.arc(cx, cy, 21.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(cx, cy, 18.5, 0, Math.PI * 2); ctx.fill();
+      return new THREE.CanvasTexture(c);
     }
 
     const TEX = {
@@ -703,23 +770,21 @@
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('STAFF', w / 2, h / 2);
       }),
-      // 深藍色掛繩下的較淺藍識別證（含頭像圖片與條紋）
       idCard: makeTexture(128, 160, (ctx, w, h) => {
-        ctx.fillStyle = '#2563eb'; ctx.fillRect(0, 0, w, h); // 比深藍(navy)淺一點的藍色
+        ctx.fillStyle = '#2563eb'; ctx.fillRect(0, 0, w, h);
         ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 6; ctx.strokeRect(3, 3, w - 6, h - 6);
-        // 照片框與頭像
         ctx.fillStyle = '#eff6ff'; ctx.fillRect(28, 22, 72, 72);
         ctx.fillStyle = '#f1c27d';
         ctx.beginPath(); ctx.arc(64, 50, 16, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#1f2937';
         ctx.fillRect(42, 70, 44, 24);
-        // 模擬姓名欄與條碼
         ctx.fillStyle = '#dbeafe'; ctx.fillRect(20, 108, 88, 12);
         ctx.fillRect(30, 128, 68, 8);
       }),
       fireSign: makeTextSignTexture('火災警報器', '#b71c1c', '#ffeb3b'),
       emergencySign: makeTextSignTexture('緊急求救按鈕', '#1565c0', '#ffffff'),
-      gateSign: makeTextSignTexture('學校大門（只進不出）', '#1b5e20', '#ffffff')
+      gateSign: makeTextSignTexture('學校大門（只進不出）', '#1b5e20', '#ffffff'),
+      rocFlag: makeROCFlagTexture()
     };
 
     // ========= 遊戲核心變數 =========
@@ -737,7 +802,7 @@
     const nameInputEl = document.getElementById('playerNameInput');
     if (savedName) nameInputEl.value = savedName;
 
-    function getCallName(defaultCall) {
+    function getSchoolCallName(defaultCall) {
       return playerName ? playerName : defaultCall;
     }
 
@@ -755,7 +820,7 @@
     let wasNearGate = false;
 
     let playerPos = new THREE.Vector3(0, 0, 14);
-    let playerVelX = 0, playerVelZ = 0; // 車撞彈開用
+    let playerVelX = 0, playerVelZ = 0;
     let playerVelY = 0;
     let playerFacing = Math.PI;
     let camYaw = 0, camPitch = 0.28;
@@ -779,6 +844,9 @@
     let buttons = [];
     let streetCars = [];
     let checkoutSpots = [];
+    let flagMesh = null;
+
+    const STAGE_BOX = { minX: -7.1, maxX: 7.1, minZ: -17.1, maxZ: -10.9, topY: 1.4 };
 
     // ========= 建立第三人稱玩家角色 =========
     let playerGroup, pLeftArm, pRightArm, pLeftLeg, pRightLeg;
@@ -833,6 +901,7 @@
       buttons = [];
       streetCars = [];
       checkoutSpots = [];
+      flagMesh = null;
     }
 
     function addObj(mesh, hasCollider = false) {
@@ -852,7 +921,6 @@
       scene.add(dir); worldObjects.push(dir);
     }
 
-    // 建立 NPC（全部都有雙手；教官/主任/老師都戴深藍掛繩+較淺藍含圖片識別證；顧客可拿籃子或推推車）
     function createNPC(x, z, role, color, hairColor = 0x222222, opts = {}) {
       const g = new THREE.Group();
       const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d });
@@ -875,21 +943,14 @@
       body.position.y = 1.1; body.castShadow = true;
       g.add(body);
 
-      const head = new THREE.Mesh(
-        new THREE.BoxGeometry(0.42, 0.42, 0.42),
-        skinMat
-      );
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), skinMat);
       head.position.y = 1.75; head.castShadow = true;
       g.add(head);
 
-      const hair = new THREE.Mesh(
-        new THREE.BoxGeometry(0.44, 0.14, 0.44),
-        new THREE.MeshStandardMaterial({ color: hairColor })
-      );
+      const hair = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.14, 0.44), new THREE.MeshStandardMaterial({ color: hairColor }));
       hair.position.set(0, 1.93, -0.01);
       g.add(hair);
 
-      // 所有人都有雙手
       const sleeveMat = new THREE.MeshStandardMaterial({ color: sleeveColor });
       const mkArm = (side) => {
         const ag = new THREE.Group();
@@ -905,7 +966,6 @@
       const rArm = mkArm(1);
       g.add(lArm, rArm);
 
-      // 教官：軍帽
       if (role === 'instructor') {
         const capTop = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.16, 0.48), new THREE.MeshStandardMaterial({ color: 0x4b5320 }));
         capTop.position.set(0, 2.04, 0);
@@ -917,9 +977,8 @@
         g.add(capTop, capBrim, emblem);
       }
 
-      // 教官、主任、教師都要戴識別證（深藍色掛繩 + 較淺藍色含圖片識別證）
       if (role === 'instructor' || role === 'director' || role === 'teacher') {
-        const navyMat = new THREE.MeshStandardMaterial({ color: 0x0f1f4b }); // 深藍色掛繩
+        const navyMat = new THREE.MeshStandardMaterial({ color: 0x0f1f4b });
         const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.34, 0.03), navyMat);
         strapL.position.set(-0.07, 1.34, 0.19);
         const strapR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.34, 0.03), navyMat);
@@ -929,13 +988,9 @@
         g.add(strapL, strapR, card);
       }
 
-      // 賣場顧客：拿購物籃或推購物推車
       if (opts.prop === 'cart') {
         const cart = new THREE.Group();
-        const basket = new THREE.Mesh(
-          new THREE.BoxGeometry(0.68, 0.42, 0.92),
-          new THREE.MeshStandardMaterial({ color: 0x90a4ae, wireframe: true })
-        );
+        const basket = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 0.92), new THREE.MeshStandardMaterial({ color: 0x90a4ae, wireframe: true }));
         basket.position.set(0, 0.68, 0.95);
         const base = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.08, 0.88), new THREE.MeshStandardMaterial({ color: 0x546e7a }));
         base.position.set(0, 0.24, 0.95);
@@ -945,10 +1000,7 @@
         g.add(cart);
         lArm.rotation.x = -0.9; rArm.rotation.x = -0.9;
       } else if (opts.prop === 'basket') {
-        const basket = new THREE.Mesh(
-          new THREE.BoxGeometry(0.42, 0.26, 0.32),
-          new THREE.MeshStandardMaterial({ color: 0xe53935 })
-        );
+        const basket = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.32), new THREE.MeshStandardMaterial({ color: 0xe53935 }));
         basket.position.set(0.42, 0.72, 0.15);
         g.add(basket);
         rArm.rotation.x = -0.45;
@@ -985,48 +1037,33 @@
       g.add(pointLight);
 
       if (type === 'fire') {
-        const panel = new THREE.Mesh(
-          new THREE.BoxGeometry(0.56, 1.02, 0.12),
-          new THREE.MeshStandardMaterial({ color: 0xb71c1c })
-        );
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.02, 0.12), new THREE.MeshStandardMaterial({ color: 0xb71c1c }));
         g.add(panel);
-
-        beaconMat = new THREE.MeshStandardMaterial({
-          color: 0x880000, emissive: 0x000000, emissiveIntensity: 0, transparent: true, opacity: 0.94
-        });
+        beaconMat = new THREE.MeshStandardMaterial({ color: 0x880000, emissive: 0x000000, emissiveIntensity: 0, transparent: true, opacity: 0.94 });
         const dome = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), beaconMat);
         dome.position.set(0, 0.28, 0.08);
         g.add(dome);
-
         const grill = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.04), new THREE.MeshStandardMaterial({ color: 0x1a1a1a }));
         grill.position.set(0, 0.0, 0.06);
         g.add(grill);
-
         const disk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 20), new THREE.MeshStandardMaterial({ color: 0x7f1d1d }));
-        disk.rotation.x = Math.PI / 2;
-        disk.position.set(0, -0.28, 0.08);
+        disk.rotation.x = Math.PI / 2; disk.position.set(0, -0.28, 0.08);
         g.add(disk);
-
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.24), new THREE.MeshBasicMaterial({ map: TEX.fireSign }));
         sign.position.set(0, 0.72, 0.07);
         g.add(sign);
       } else {
         const plate = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.62, 0.08), new THREE.MeshStandardMaterial({ color: 0xf5f5f0 }));
         g.add(plate);
-
         const redBtn = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.08), new THREE.MeshStandardMaterial({ color: 0xd50000 }));
         redBtn.position.set(0, -0.02, 0.05);
         g.add(redBtn);
-
         const lightTop = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.14), new THREE.MeshStandardMaterial({ color: 0xf0f0f0 }));
         lightTop.position.set(0, 0.66, 0.05);
-        beaconMat = new THREE.MeshStandardMaterial({
-          color: 0x880000, emissive: 0x000000, emissiveIntensity: 0, transparent: true, opacity: 0.94
-        });
+        beaconMat = new THREE.MeshStandardMaterial({ color: 0x880000, emissive: 0x000000, emissiveIntensity: 0, transparent: true, opacity: 0.94 });
         const lightRed = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.14), beaconMat);
         lightRed.position.set(0, 0.44, 0.05);
         g.add(lightTop, lightRed);
-
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.26), new THREE.MeshBasicMaterial({ map: TEX.emergencySign }));
         sign.position.set(0, 0.96, 0.07);
         g.add(sign);
@@ -1069,7 +1106,6 @@
       showToast(t.type === 'tissue' ? '🧻 衛生紙塔已復原！' : '🥫 罐頭塔已復原！', 1800);
     }
 
-    // 簡易碰撞避障移動（保全、教官、主任不會穿過貨架或圍牆）
     function canOccupy(x, z, radius = 0.42) {
       const box = new THREE.Box3(
         new THREE.Vector3(x - radius, 0.2, z - radius),
@@ -1093,28 +1129,20 @@
         n.mesh.rotation.y = Math.atan2(ux, uz);
         return true;
       }
-      // 嘗試滑向 X 或 Z 方向繞過貨架
       if (canOccupy(nx, n.mesh.position.z)) {
-        n.mesh.position.x = nx;
-        n.mesh.rotation.y = Math.atan2(ux, 0);
-        return true;
+        n.mesh.position.x = nx; n.mesh.rotation.y = Math.atan2(ux, 0); return true;
       }
       if (canOccupy(n.mesh.position.x, nz)) {
-        n.mesh.position.z = nz;
-        n.mesh.rotation.y = Math.atan2(0, uz);
-        return true;
+        n.mesh.position.z = nz; n.mesh.rotation.y = Math.atan2(0, uz); return true;
       }
-      // 側面繞行
       const sideX = -uz * step, sideZ = ux * step;
       if (canOccupy(n.mesh.position.x + sideX, n.mesh.position.z + sideZ)) {
         n.mesh.position.x += sideX; n.mesh.position.z += sideZ;
-        n.mesh.rotation.y = Math.atan2(sideX, sideZ);
-        return true;
+        n.mesh.rotation.y = Math.atan2(sideX, sideZ); return true;
       }
       if (canOccupy(n.mesh.position.x - sideX, n.mesh.position.z - sideZ)) {
         n.mesh.position.x -= sideX; n.mesh.position.z -= sideZ;
-        n.mesh.rotation.y = Math.atan2(-sideX, -sideZ);
-        return true;
+        n.mesh.rotation.y = Math.atan2(-sideX, -sideZ); return true;
       }
       return false;
     }
@@ -1157,7 +1185,6 @@
         });
       });
 
-      // 收銀台（加入黑色傳送帶、收銀機、POS機螢幕）
       const cashMat = new THREE.MeshStandardMaterial({ color: 0x37474f });
       const beltMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
       const posBodyMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db });
@@ -1178,7 +1205,7 @@
         g.position.set(x, 0, 36);
         addObj(g, true);
         checkoutSpots.push({ x, z: 33.8 });
-        createNPC(x, 38.2, 'staff', 0x2e7d32); // 收銀員
+        createNPC(x, 38.2, 'staff', 0x2e7d32);
       }
 
       const fridgeMat = new THREE.MeshStandardMaterial({ color: 0x81d4fa, metalness: 0.3, roughness: 0.25 });
@@ -1197,13 +1224,11 @@
       createTower(-10, 22, 'tissue');
       createTower(10, 22, 'can');
 
-      // 牆上火災警報器 & 緊急求救按鈕（不顯示檔名）
       createButton(-51.1, 1.8, 16, Math.PI / 2, 'fire', '火災警報器（長按觸發）');
       createButton(51.1, 1.8, 16, -Math.PI / 2, 'emergency', '緊急求救按鈕（點擊觸發）');
       createButton(-51.1, 1.8, -24, Math.PI / 2, 'emergency', '緊急求救按鈕（點擊觸發）');
       createButton(51.1, 1.8, -24, -Math.PI / 2, 'fire', '火災警報器（長按觸發）');
 
-      // 顧客（部分推推車、部分拿籃子，且會自由走動與輪流去收銀台結帳）
       const custColors = [0x3498db, 0xe67e22, 0x9b59b6, 0x1abc9c, 0xf1c40f, 0xe84393];
       for (let i = 0; i < 14; i++) {
         const prop = i % 3 === 0 ? 'cart' : (i % 3 === 1 ? 'basket' : null);
@@ -1250,7 +1275,26 @@
       bldgW.position.set(-34, 5, -4); bldgW.castShadow = true; addObj(bldgW, true);
 
       const stage = new THREE.Mesh(new THREE.BoxGeometry(14, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0xd7ccc8 }));
-      stage.position.set(0, 0.7, -14); stage.castShadow = true; addObj(stage, true);
+      stage.position.set(0, 0.7, -14); stage.castShadow = true; stage.receiveShadow = true;
+      addObj(stage, false);
+
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.6, roughness: 0.3 });
+      [-3.5, 0, 3.5].forEach((px, idx) => {
+        const h = idx === 1 ? 8.2 : 6.4;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, h, 10), poleMat);
+        pole.position.set(px, 1.4 + h / 2, -16.2);
+        pole.castShadow = true;
+        addObj(pole, false);
+        const finial = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), new THREE.MeshStandardMaterial({ color: 0xffd54f }));
+        finial.position.set(px, 1.4 + h + 0.1, -16.2);
+        addObj(finial, false);
+      });
+      flagMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.7, 1.8),
+        new THREE.MeshStandardMaterial({ map: TEX.rocFlag, side: THREE.DoubleSide })
+      );
+      flagMesh.position.set(1.38, 1.4 + 7.2, -16.2);
+      addObj(flagMesh, false);
 
       const brickMat = new THREE.MeshStandardMaterial({ map: TEX.brick });
       const wallDefs = [
@@ -1273,7 +1317,6 @@
       const gateSign = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 1.4), new THREE.MeshBasicMaterial({ map: TEX.gateSign }));
       gateSign.position.set(0, 5.7, 46.85); addObj(gateSign);
 
-      // 校門警衛：永遠駐守門口，不會跟著去抓人
       createNPC(6.8, 42.5, 'gateGuard', 0x1a237e);
 
       const lineMat = new THREE.MeshBasicMaterial({ color: 0xffd54f });
@@ -1312,7 +1355,6 @@
       for (let i = 0; i < 4; i++) {
         createNPC(-22 + i * 15, -18, 'teacher', 0x27ae60);
       }
-      // 主任只有一位
       createNPC(0, -18, 'director', 0x81d4fa);
       createNPC(-24, 24, 'instructor', 0x4a5d23);
       createNPC(24, 24, 'instructor', 0x4a5d23);
@@ -1330,8 +1372,15 @@
       toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, dur);
     }
 
+    function isTouchDevice() {
+      return ('ontouchstart' in window) ||
+             (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) ||
+             (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    }
+
     function startGame(mode) {
       ensureAudio();
+      unlockMobileAudios();
       stopAllAlarms();
       playerName = (nameInputEl.value || '').trim();
       localStorage.setItem('crazyWorldPlayerName', playerName);
@@ -1355,8 +1404,15 @@
       document.getElementById('modeBadge').textContent = mode === 'supermarket' ? '模式：超大型量販賣場' : '模式：校園翻牆大作戰';
       document.getElementById('scoreBadge').textContent = '瘋狂指數：0';
 
-      if ('ontouchstart' in window) document.getElementById('touchControls').style.display = 'block';
-      canvas.requestPointerLock?.();
+      // 手機／平板進入遊戲即固定顯示虛擬搖桿與按鈕，不需等按下警報器
+      const tc = document.getElementById('touchControls');
+      if (isTouchDevice()) {
+        tc.style.display = 'block';
+        document.getElementById('joystickZone').style.display = 'block';
+      } else {
+        tc.style.display = 'none';
+        canvas.requestPointerLock?.();
+      }
     }
 
     function togglePause() {
@@ -1367,7 +1423,7 @@
         document.exitPointerLock?.();
         if (currentAlarmAudio) currentAlarmAudio.pause();
       } else {
-        canvas.requestPointerLock?.();
+        if (!isTouchDevice()) canvas.requestPointerLock?.();
         if (currentAlarmAudio && alarmActive) currentAlarmAudio.play().catch(() => {});
       }
     }
@@ -1419,7 +1475,7 @@
     window.addEventListener('keyup', e => keys[e.code] = false);
 
     canvas.addEventListener('click', () => {
-      if (isRunning && !isPaused && document.pointerLockElement !== canvas) {
+      if (isRunning && !isPaused && !isTouchDevice() && document.pointerLockElement !== canvas) {
         canvas.requestPointerLock?.();
       }
     });
@@ -1510,9 +1566,8 @@
         if (inside) {
           score += 300;
           document.getElementById('scoreBadge').textContent = `瘋狂指數：${score}`;
-          triggerWanted(playerName ? `教官：「${playerName}！別翻牆逃跑！」` : '你翻出校園到街道上了！教官從大門追出來了！');
+          triggerWanted(`教官：「${getSchoolCallName('同學')}！別翻牆逃跑！」`);
         } else {
-          // 翻回校內時，教官與主任立即走回原崗位
           wanted = false;
           document.getElementById('wantedBadge').style.display = 'none';
           npcs.forEach(n => {
@@ -1522,7 +1577,7 @@
         }
         return;
       }
-      playerVelY = 7.6;
+      playerVelY = 7.8;
       onGround = false;
     }
 
@@ -1535,6 +1590,7 @@
 
     function triggerAlarm(type) {
       stopAllAlarms();
+      ensureAudio();
       alarmActive = true;
       activeAlarmType = type;
       score += type === 'fire' ? 250 : 120;
@@ -1546,9 +1602,9 @@
       const audio = type === 'fire' ? fireAudio : alarmAudio;
       currentAlarmAudio = audio;
       audio.currentTime = 0;
-      alarmFallbackTimer = 12.0;
+      alarmFallbackTimer = 10.0;
       audio.play().catch(() => {
-        showToast('（找不到對應音檔，改用模擬警報倒數）');
+        currentAlarmAudio = null;
       });
 
       showToast(type === 'fire' ? '🔥 火災警報器大作！全場警示燈連動閃紅燈！' : '⚠️ 緊急求救按鈕觸發！全場警示燈連動閃紅燈！');
@@ -1573,7 +1629,7 @@
       let hit = false;
       for (const n of npcs) {
         if (n.mesh.position.distanceTo(playerPos) < 3.2) {
-          n.stunTimer = 2.6; // 給玩家逃跑時間，不會一打馬上被抓
+          n.stunTimer = 2.6;
           const dx = n.mesh.position.x - playerPos.x;
           const dz = n.mesh.position.z - playerPos.z;
           const len = Math.hypot(dx, dz) || 1;
@@ -1585,8 +1641,8 @@
           playPunchSFX();
           triggerWanted(
             currentMode === 'supermarket'
-              ? (playerName ? `保全：「${playerName}！敢在賣場動手！」` : '你動手打人！快跑，保全要追來了！')
-              : (playerName ? `教官：「${playerName}！竟然敢打人！」` : '你動手打人！快跑，教官要追來了！')
+              ? '保全：「喂！敢在賣場動手！」快跑！'
+              : `教官：「${getSchoolCallName('同學')}！竟然敢打人！」快跑！`
           );
           break;
         }
@@ -1625,10 +1681,9 @@
         let nextX = playerPos.x + vx * speed * dt;
         let nextZ = playerPos.z + vz * speed * dt;
 
-        // 大門口只進不出：每次從校內接近門口，警衛都喝斥一次
         const nearGateNow = currentMode === 'school' && Math.abs(playerPos.x) < 5.5 && playerPos.z > 40.5 && playerPos.z < 46.2;
         if (nearGateNow && !wasNearGate) {
-          showToast(`警衛喝斥：「${getCallName('同學')}！大門只進不出，不准出去！」`, 2400);
+          showToast(`警衛喝斥：「${getSchoolCallName('同學')}！大門只進不出，不准出去！」`, 2400);
         }
         wasNearGate = nearGateNow;
         if (currentMode === 'school' && Math.abs(playerPos.x) < 5.0 && playerPos.z < 45.2 && nextZ >= 45.2) {
@@ -1640,9 +1695,22 @@
         if (!colliders.some(c => c.intersectsBox(pBoxX))) playerPos.x = nextX;
         if (!colliders.some(c => c.intersectsBox(pBoxZ))) playerPos.z = nextZ;
 
+        let groundY = 0;
+        if (currentMode === 'school') {
+          if (playerPos.x >= STAGE_BOX.minX && playerPos.x <= STAGE_BOX.maxX &&
+              playerPos.z >= STAGE_BOX.minZ && playerPos.z <= STAGE_BOX.maxZ &&
+              playerPos.y >= STAGE_BOX.topY - 0.45) {
+            groundY = STAGE_BOX.topY;
+          }
+        }
+
         playerVelY -= 19 * dt;
         playerPos.y += playerVelY * dt;
-        if (playerPos.y <= 0) { playerPos.y = 0; playerVelY = 0; onGround = true; }
+        if (playerPos.y <= groundY) {
+          playerPos.y = groundY;
+          playerVelY = 0;
+          onGround = true;
+        }
 
         playerGroup.position.copy(playerPos);
         playerGroup.rotation.y = playerFacing;
@@ -1660,22 +1728,18 @@
           pRightArm.rotation.x = punchAnim > 0 ? -1.4 * Math.sin(punchAnim * Math.PI) : 0;
         }
 
-        // 第三人稱攝影機跟隨 — 強制限制在賣場內壁範圍，絕不穿牆到牆後
+        if (flagMesh) flagMesh.rotation.y = Math.sin(now * 0.004) * 0.18;
+
         const camDist = 7.2;
         const camHeight = 2.6 + Math.sin(camPitch) * camDist;
         const horizDist = Math.cos(camPitch) * camDist;
-        let camX = playerPos.x + Math.sin(camYaw) * horizDist;
-        let camY = playerPos.y + camHeight;
-        let camZ = playerPos.z + Math.cos(camYaw) * horizDist;
-        if (currentMode === 'supermarket') {
-          camX = Math.max(-50.2, Math.min(50.2, camX));
-          camZ = Math.max(-50.2, Math.min(50.2, camZ));
-          camY = Math.min(8.4, camY);
-        }
-        camera.position.set(camX, camY, camZ);
+        camera.position.set(
+          playerPos.x + Math.sin(camYaw) * horizDist,
+          playerPos.y + camHeight,
+          playerPos.z + Math.cos(camYaw) * horizDist
+        );
         camera.lookAt(playerPos.x, playerPos.y + 1.4, playerPos.z);
 
-        // 街道汽車移動與撞飛玩家
         streetCars.forEach(c => {
           c.mesh.position.x += c.dir * c.speed * dt;
           if (c.mesh.position.x > 105) c.mesh.position.x = -105;
@@ -1690,7 +1754,6 @@
           }
         });
 
-        // 高塔碰撞與復原
         let nearCollapsedTower = null;
         for (const t of towers) {
           const distT = Math.hypot(playerPos.x - t.x, playerPos.z - t.z);
@@ -1701,8 +1764,8 @@
             document.getElementById('scoreBadge').textContent = `瘋狂指數：${score}`;
             triggerWanted(
               t.type === 'tissue'
-                ? (playerName ? `工作人員：「${playerName}！你把衛生紙塔撞倒了！」` : '你撞倒了衛生紙塔！保全追過來了！')
-                : (playerName ? `工作人員：「${playerName}！你把罐頭塔撞倒了！」` : '你撞倒了罐頭塔！保全追過來了！')
+                ? '工作人員：「喂！你把衛生紙塔撞倒了！」保全追過來了！'
+                : '工作人員：「喂！你把罐頭塔撞倒了！」保全追過來了！'
             );
             t.items.forEach(it => {
               it.fallen = true;
@@ -1730,7 +1793,6 @@
           });
         }
 
-        // 互動提示
         const promptEl = document.getElementById('interactPrompt');
         const holdWrap = document.getElementById('holdProgressWrap');
         const holdBar = document.getElementById('holdProgressBar');
@@ -1785,7 +1847,6 @@
           holdProgress = 0;
         }
 
-        // 全場同類型警示燈閃紅燈（明暗切換）
         if (alarmActive) {
           const isLit = Math.floor(now / 260) % 2 === 0;
           buttons.forEach(b => {
@@ -1800,11 +1861,15 @@
           });
           if (!currentAlarmAudio || currentAlarmAudio.paused) {
             alarmFallbackTimer -= dt;
+            sirenFallbackTick += dt;
+            if (sirenFallbackTick > 0.45) {
+              sirenFallbackTick = 0;
+              playTone(isLit ? 880 : 660, 0.25, 'square', 0.06);
+            }
             if (alarmFallbackTimer <= 0) clearAlarmState(true);
           }
         }
 
-        // NPC AI（全部會自由走動、顧客輪流結帳、教官主任從大門進出不穿牆、警衛永遠留門口）
         for (const n of npcs) {
           if (n.stunTimer > 0) { n.stunTimer -= dt; continue; }
           const dx = playerPos.x - n.mesh.position.x;
@@ -1847,10 +1912,10 @@
                 n.scoldCooldown = 3.0;
                 showToast(
                   n.role === 'security'
-                    ? `保全喝斥：「${getCallName('喂')}！別亂按警報器！」`
+                    ? '保全喝斥：「喂！別亂按警報器！」'
                     : (n.role === 'director'
-                        ? `主任喝斥：「${getCallName('同學')}！這是誰幹的！」`
-                        : `教官喝斥：「${getCallName('同學')}！誰准你亂按警鈴的！」`)
+                        ? `主任喝斥：「${getSchoolCallName('同學')}！這是誰幹的！」`
+                        : `教官喝斥：「${getSchoolCallName('同學')}！誰准你亂按警鈴的！」`)
                 );
               }
             }
