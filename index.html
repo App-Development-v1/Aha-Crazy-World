@@ -1258,7 +1258,8 @@
       const bldgW = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 32), schoolMat);
       bldgW.position.set(-34, 5, -4); bldgW.castShadow = true; addObj(bldgW, true);
 
-      const stage = new THREE.Mesh(new THREE.BoxGeometry(14, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0xd7ccc8 }));
+      // 司令台改為淺灰色，且加入水平碰撞阻擋（只有跳到頂部高度以上時才能站上去，不會直接穿過）
+      const stage = new THREE.Mesh(new THREE.BoxGeometry(14, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0xb0b8c1 }));
       stage.position.set(0, 0.7, -14); stage.castShadow = true; stage.receiveShadow = true;
       addObj(stage, false);
 
@@ -1549,7 +1550,7 @@
         if (inside) {
           score += 300;
           document.getElementById('scoreBadge').textContent = `瘋狂指數：${score}`;
-          triggerWanted(`教官：「${getSchoolCallName('同學')}！別翻牆逃跑！」— 追捕開始！`);
+          triggerWanted(`教官：「${getSchoolCallName('同學')}！別翻牆逃跑！」`);
         } else {
           wanted = false;
           document.getElementById('wantedBadge').style.display = 'none';
@@ -1624,8 +1625,8 @@
           playPunchSFX();
           triggerWanted(
             currentMode === 'supermarket'
-              ? '保全：「喂！敢在賣場動手！」— 追捕開始！'
-              : `教官：「${getSchoolCallName('同學')}！竟然敢打人！」— 追捕開始！`
+              ? '保全：「喂！敢在賣場動手！」'
+              : `教官：「${getSchoolCallName('同學')}！竟然敢打人！」`
           );
           break;
         }
@@ -1674,8 +1675,12 @@
 
         const pBoxX = new THREE.Box3(new THREE.Vector3(nextX - 0.35, 0.2, playerPos.z - 0.35), new THREE.Vector3(nextX + 0.35, 1.8, playerPos.z + 0.35));
         const pBoxZ = new THREE.Box3(new THREE.Vector3(playerPos.x - 0.35, 0.2, nextZ - 0.35), new THREE.Vector3(playerPos.x + 0.35, 1.8, nextZ + 0.35));
-        if (!colliders.some(c => c.intersectsBox(pBoxX))) playerPos.x = nextX;
-        if (!colliders.some(c => c.intersectsBox(pBoxZ))) playerPos.z = nextZ;
+
+        const hitStageX = currentMode === 'school' && playerPos.y < STAGE_BOX.topY - 0.35 && isInsideStageXZ(nextX, playerPos.z, 0.35);
+        const hitStageZ = currentMode === 'school' && playerPos.y < STAGE_BOX.topY - 0.35 && isInsideStageXZ(playerPos.x, nextZ, 0.35);
+
+        if (!colliders.some(c => c.intersectsBox(pBoxX)) && !hitStageX) playerPos.x = nextX;
+        if (!colliders.some(c => c.intersectsBox(pBoxZ)) && !hitStageZ) playerPos.z = nextZ;
 
         let groundY = 0;
         let onCashierNow = false;
@@ -1759,8 +1764,8 @@
             document.getElementById('scoreBadge').textContent = `瘋狂指數：${score}`;
             triggerWanted(
               t.type === 'tissue'
-                ? '工作人員：「喂！你把衛生紙塔撞倒了！」— 追捕開始！'
-                : '工作人員：「喂！你把罐頭塔撞倒了！」— 追捕開始！'
+                ? '工作人員：「喂！你把衛生紙塔撞倒了！」'
+                : '工作人員：「喂！你把罐頭塔撞倒了！」'
             );
             t.items.forEach(it => {
               it.fallen = true;
