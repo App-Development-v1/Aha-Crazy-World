@@ -67,7 +67,6 @@
       height: 100vh;
     }
 
-    /* 紅光閃爍警報層（明顯閃爍） */
     #alarmOverlay {
       position: fixed;
       inset: 0;
@@ -83,7 +82,6 @@
       50% { background: rgba(255, 0, 0, 0.0); }
     }
 
-    /* HUD — 使用 flex 兩端對齊，避免窄螢幕擠在一起 */
     #hud {
       position: fixed;
       inset: 0;
@@ -155,7 +153,6 @@
     }
     .hud-btn:active { transform: scale(0.95); }
 
-    /* 互動提示與長按進度條 */
     #interactPrompt {
       position: fixed;
       top: 62%;
@@ -187,7 +184,6 @@
       background: #ff4444;
     }
 
-    /* 喝斥/事件字幕 */
     #toastMsg {
       position: fixed;
       bottom: 24%;
@@ -206,7 +202,6 @@
       max-width: 88vw;
     }
 
-    /* 大廳與選單：支援橫式與上下滑動 */
     .overlay-screen {
       position: fixed;
       inset: 0;
@@ -227,7 +222,7 @@
     /* 首頁專屬背景：橫式用 bg_com.png，直式用 bg_phone.png */
     #lobbyScreen {
       background-color: #0c0f1c;
-      background-image: linear-gradient(rgba(12, 15, 28, 0.45), rgba(12, 15, 28, 0.55)), url('bg_com.png');
+      background-image: linear-gradient(rgba(12, 15, 28, 0.28), rgba(12, 15, 28, 0.42)), url('./bg_com.png');
       background-repeat: no-repeat;
       background-position: center center;
       background-size: cover;
@@ -235,7 +230,7 @@
     }
     @media (orientation: portrait) {
       #lobbyScreen {
-        background-image: linear-gradient(rgba(12, 15, 28, 0.45), rgba(12, 15, 28, 0.55)), url('bg_phone.png');
+        background-image: linear-gradient(rgba(12, 15, 28, 0.28), rgba(12, 15, 28, 0.42)), url('./bg_phone.png');
       }
     }
 
@@ -259,7 +254,7 @@
       color: #f1f5f9;
       margin: 0 0 16px;
       font-size: 14px;
-      text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+      text-shadow: 0 2px 6px rgba(0,0,0,0.85);
     }
     .player-name-box {
       margin-bottom: 18px;
@@ -273,10 +268,10 @@
       font-size: 14px;
       color: #ffd93d;
       font-weight: 700;
-      text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+      text-shadow: 0 2px 6px rgba(0,0,0,0.85);
     }
     #playerNameInput {
-      background: rgba(0,0,0,0.45);
+      background: rgba(0,0,0,0.5);
       border: 1px solid rgba(255,255,255,0.45);
       border-radius: 10px;
       padding: 8px 14px;
@@ -288,7 +283,7 @@
     }
     #playerNameInput:focus {
       border-color: #ffd93d;
-      background: rgba(0,0,0,0.65);
+      background: rgba(0,0,0,0.7);
     }
     .mode-grid {
       display: grid;
@@ -342,7 +337,6 @@
       border: 1px solid rgba(255,255,255,0.35);
     }
 
-    /* 手機平板觸控介面：提高層級並強制硬體加速避免 WebGL 繪圖層遮擋 */
     #touchControls {
       position: fixed;
       inset: 0;
@@ -428,7 +422,6 @@
   <canvas id="gameCanvas"></canvas>
   <div id="alarmOverlay"></div>
 
-  <!-- HUD -->
   <div id="hud">
     <div class="hud-top-bar">
       <div class="hud-top-left">
@@ -450,7 +443,6 @@
   </div>
   <div id="toastMsg"></div>
 
-  <!-- 觸控介面 -->
   <div id="touchControls">
     <div id="joystickZone"><div id="joystickKnob"></div></div>
     <div class="action-pad">
@@ -460,7 +452,6 @@
     </div>
   </div>
 
-  <!-- 大廳 -->
   <div class="overlay-screen" id="lobbyScreen">
     <div class="overlay-inner">
       <h1 class="game-title">啊哈！瘋狂世界！</h1>
@@ -472,11 +463,11 @@
       <div class="mode-grid">
         <div class="mode-card" onclick="startGame('supermarket')">
           <h3>🛒 超大型量販賣場</h3>
-          <p>收銀台配有 POS 機、收銀機與傳送帶，顧客會推推車或提籃子輪流走動與結帳！撞倒衛生紙塔／罐頭塔後長按 F（或手機長按按鈕）可復原。</p>
+          <p>收銀台配有 POS 機、收銀機與傳送帶（可跳上去，收銀員會叫你下來！），顧客會推推車或提籃子輪流走動與結帳。</p>
         </div>
         <div class="mode-card" onclick="startGame('school')">
           <h3>🏫 校園翻牆大作戰</h3>
-          <p>大門口只進不出，每次靠近警衛都會喝斥且不會離崗追人！司令台可跳上去，上面有三根旗杆與中華民國國旗；四面圍牆可雙向翻越。</p>
+          <p>大門口只進不出，警衛留守喝斥不離崗！主任站在司令台上（三根旗杆與中華民國國旗），教官與主任會從大門進出不重疊。</p>
         </div>
         <div class="mode-card disabled">
           <h3>❓ 神秘第三模式</h3>
@@ -490,7 +481,6 @@
     </div>
   </div>
 
-  <!-- 暫停選單 -->
   <div class="overlay-screen" id="pauseScreen" style="display:none;">
     <div class="overlay-inner">
       <h1 class="game-title" style="font-size:36px;">遊戲暫停</h1>
@@ -501,7 +491,6 @@
     </div>
   </div>
 
-  <!-- 被抓到結局畫面 -->
   <div class="overlay-screen" id="endScreen" style="display:none;">
     <div class="overlay-inner">
       <h1 class="game-title" id="endTitle" style="font-size:36px;">🚨 被抓到了！</h1>
@@ -512,7 +501,6 @@
   </div>
 
   <script>
-    // ========= 音效引擎 (MP3 + 手機解鎖 + Web Audio 備援) =========
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
     function ensureAudio() {
@@ -594,7 +582,6 @@
       currentAlarmAudio = null;
     }
 
-    // ========= Canvas 動態擬真貼圖產生器 =========
     function makeTexture(width, height, drawFn, repeatX = 1, repeatY = 1) {
       const c = document.createElement('canvas');
       c.width = width; c.height = height;
@@ -647,13 +634,13 @@
 
     const TEX = {
       tile: makeTexture(256, 256, (ctx, w, h) => {
-        ctx.fillStyle = '#eaedf0'; ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = '#c8cfd6'; ctx.lineWidth = 4;
+        ctx.fillStyle = '#b0b8c1'; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#8b95a1'; ctx.lineWidth = 4;
         for (let i = 0; i <= 256; i += 64) {
           ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
         }
-        ctx.fillStyle = 'rgba(255,255,255,0.28)';
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
         ctx.fillRect(4, 4, 56, 56); ctx.fillRect(132, 132, 56, 56);
       }, 22, 22),
       wallMarket: makeTexture(256, 256, (ctx, w, h) => {
@@ -774,7 +761,6 @@
       rocFlag: makeROCFlagTexture()
     };
 
-    // ========= 遊戲核心變數 =========
     const canvas = document.getElementById('gameCanvas');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -805,6 +791,7 @@
     let activeAlarmType = null;
     let alarmFallbackTimer = 0;
     let wasNearGate = false;
+    let wasOnCashier = false;
 
     let playerPos = new THREE.Vector3(0, 0, 14);
     let playerVelX = 0, playerVelZ = 0;
@@ -831,11 +818,11 @@
     let buttons = [];
     let streetCars = [];
     let checkoutSpots = [];
+    let cashierBoxes = [];
     let flagMesh = null;
 
     const STAGE_BOX = { minX: -7.1, maxX: 7.1, minZ: -17.1, maxZ: -10.9, topY: 1.4 };
 
-    // ========= 建立第三人稱玩家角色 =========
     let playerGroup, pLeftArm, pRightArm, pLeftLeg, pRightLeg;
     function createPlayerCharacter() {
       playerGroup = new THREE.Group();
@@ -888,6 +875,7 @@
       buttons = [];
       streetCars = [];
       checkoutSpots = [];
+      cashierBoxes = [];
       flagMesh = null;
     }
 
@@ -999,12 +987,13 @@
       const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.68, 0.28), legMat);
       rLeg.position.set(0.16, 0.34, 0);
       g.add(lLeg, rLeg);
-      g.position.set(x, 0, z);
+      const homeY = opts.homeY || 0;
+      g.position.set(x, homeY, z);
       scene.add(g); worldObjects.push(g);
 
       npcs.push({
         mesh: g, lLeg, rLeg, lArm, rArm, role,
-        homeX: x, homeZ: z,
+        homeX: x, homeY, homeZ: z,
         targetX: x, targetZ: z,
         dirX: Math.random() - 0.5, dirZ: Math.random() - 0.5,
         state: 'idle',
@@ -1093,12 +1082,21 @@
       showToast(t.type === 'tissue' ? '🧻 衛生紙塔已復原！' : '🥫 罐頭塔已復原！', 1800);
     }
 
-    function canOccupy(x, z, radius = 0.42) {
+    function isInsideStageXZ(x, z, pad = 0) {
+      return x >= STAGE_BOX.minX - pad && x <= STAGE_BOX.maxX + pad &&
+             z >= STAGE_BOX.minZ - pad && z <= STAGE_BOX.maxZ + pad;
+    }
+
+    function canOccupyNPC(x, z, role, radius = 0.42) {
       const box = new THREE.Box3(
         new THREE.Vector3(x - radius, 0.2, z - radius),
         new THREE.Vector3(x + radius, 1.8, z + radius)
       );
-      return !colliders.some(c => c.intersectsBox(box));
+      if (colliders.some(c => c.intersectsBox(box))) return false;
+      if (currentMode === 'school' && role !== 'director' && isInsideStageXZ(x, z, radius)) {
+        return false;
+      }
+      return true;
     }
 
     function moveNPCWithAvoid(n, targetX, targetZ, spd, dt) {
@@ -1111,30 +1109,29 @@
       const nx = n.mesh.position.x + ux * step;
       const nz = n.mesh.position.z + uz * step;
 
-      if (canOccupy(nx, nz)) {
+      if (canOccupyNPC(nx, nz, n.role)) {
         n.mesh.position.x = nx; n.mesh.position.z = nz;
         n.mesh.rotation.y = Math.atan2(ux, uz);
         return true;
       }
-      if (canOccupy(nx, n.mesh.position.z)) {
+      if (canOccupyNPC(nx, n.mesh.position.z, n.role)) {
         n.mesh.position.x = nx; n.mesh.rotation.y = Math.atan2(ux, 0); return true;
       }
-      if (canOccupy(n.mesh.position.x, nz)) {
+      if (canOccupyNPC(n.mesh.position.x, nz, n.role)) {
         n.mesh.position.z = nz; n.mesh.rotation.y = Math.atan2(0, uz); return true;
       }
       const sideX = -uz * step, sideZ = ux * step;
-      if (canOccupy(n.mesh.position.x + sideX, n.mesh.position.z + sideZ)) {
+      if (canOccupyNPC(n.mesh.position.x + sideX, n.mesh.position.z + sideZ, n.role)) {
         n.mesh.position.x += sideX; n.mesh.position.z += sideZ;
         n.mesh.rotation.y = Math.atan2(sideX, sideZ); return true;
       }
-      if (canOccupy(n.mesh.position.x - sideX, n.mesh.position.z - sideZ)) {
+      if (canOccupyNPC(n.mesh.position.x - sideX, n.mesh.position.z - sideZ, n.role)) {
         n.mesh.position.x -= sideX; n.mesh.position.z -= sideZ;
         n.mesh.rotation.y = Math.atan2(-sideX, -sideZ); return true;
       }
       return false;
     }
 
-    // ========= 建立模式 1：超大型量販賣場 =========
     function buildSupermarket() {
       scene.background = new THREE.Color(0x23272f);
       scene.fog = new THREE.Fog(0x23272f, 45, 125);
@@ -1179,7 +1176,7 @@
       for (let x = -28; x <= 28; x += 14) {
         const g = new THREE.Group();
         const counter = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.1, 1.6), cashMat);
-        counter.position.set(0, 0.55, 0); counter.castShadow = true;
+        counter.position.set(0, 0.55, 0); counter.castShadow = true; counter.receiveShadow = true;
         const belt = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.06, 0.9), beltMat);
         belt.position.set(-0.8, 1.13, 0);
         const register = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 0.65), posBodyMat);
@@ -1190,7 +1187,8 @@
         posScreen.position.set(1.2, 1.92, -0.1);
         g.add(counter, belt, register, posStand, posScreen);
         g.position.set(x, 0, 36);
-        addObj(g, true);
+        addObj(g, false);
+        cashierBoxes.push({ minX: x - 2.3, maxX: x + 2.3, minZ: 35.1, maxZ: 36.9, topY: 1.1 });
         checkoutSpots.push({ x, z: 33.8 });
         createNPC(x, 38.2, 'staff', 0x2e7d32);
       }
@@ -1232,7 +1230,6 @@
       playerPos.set(0, 0, 44); playerFacing = Math.PI; camYaw = 0;
     }
 
-    // ========= 建立模式 2：大型校園 =========
     function buildSchool() {
       scene.background = new THREE.Color(0x87ceeb);
       scene.fog = new THREE.Fog(0x87ceeb, 60, 175);
@@ -1337,19 +1334,20 @@
       createButton(14, 1.8, -21.8, 0, 'emergency', '緊急求救按鈕（點擊觸發）');
 
       for (let i = 0; i < 16; i++) {
-        createNPC((Math.random() - 0.5) * 56, -8 + Math.random() * 40, 'student', i % 2 === 0 ? 0x5dade2 : 0xf5b041);
+        createNPC((Math.random() - 0.5) * 56, -4 + Math.random() * 34, 'student', i % 2 === 0 ? 0x5dade2 : 0xf5b041);
       }
-      for (let i = 0; i < 4; i++) {
-        createNPC(-22 + i * 15, -18, 'teacher', 0x27ae60);
-      }
-      createNPC(0, -18, 'director', 0x81d4fa);
-      createNPC(-24, 24, 'instructor', 0x4a5d23);
-      createNPC(24, 24, 'instructor', 0x4a5d23);
+      createNPC(-18, -18, 'teacher', 0x27ae60);
+      createNPC(18, -18, 'teacher', 0x27ae60);
+      createNPC(-16, 10, 'teacher', 0x27ae60);
+      createNPC(16, 10, 'teacher', 0x27ae60);
+
+      createNPC(0, -13.6, 'director', 0x81d4fa, 0x222222, { homeY: 1.4 });
+      createNPC(-22, 22, 'instructor', 0x4a5d23);
+      createNPC(22, 22, 'instructor', 0x4a5d23);
 
       playerPos.set(0, 0, 26); playerFacing = Math.PI; camYaw = 0;
     }
 
-    // ========= UI 與狀態切換 =========
     const toastEl = document.getElementById('toastMsg');
     let toastTimer = null;
     function showToast(msg, dur = 2800) {
@@ -1378,7 +1376,7 @@
 
       score = 0; wanted = false; escapeTimer = 0;
       alarmActive = false; holdProgress = 0; restoreProgress = 0;
-      playerVelX = 0; playerVelZ = 0; wasNearGate = false;
+      playerVelX = 0; playerVelZ = 0; wasNearGate = false; wasOnCashier = false;
       isRunning = true; isPaused = false;
 
       document.getElementById('lobbyScreen').style.display = 'none';
@@ -1451,7 +1449,6 @@
       if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') e.preventDefault();
     });
 
-    // ========= 鍵盤、滑鼠與觸控事件 =========
     window.addEventListener('keydown', e => {
       if (document.activeElement === nameInputEl) return;
       if (e.code === 'Escape' || e.code === 'KeyP') { togglePause(); return; }
@@ -1552,7 +1549,7 @@
         if (inside) {
           score += 300;
           document.getElementById('scoreBadge').textContent = `瘋狂指數：${score}`;
-          triggerWanted(`教官：「${getSchoolCallName('同學')}！別翻牆逃跑！」`);
+          triggerWanted(`教官：「${getSchoolCallName('同學')}！別翻牆逃跑！」— 追捕開始！`);
         } else {
           wanted = false;
           document.getElementById('wantedBadge').style.display = 'none';
@@ -1627,8 +1624,8 @@
           playPunchSFX();
           triggerWanted(
             currentMode === 'supermarket'
-              ? '保全：「喂！敢在賣場動手！」快跑！'
-              : `教官：「${getSchoolCallName('同學')}！竟然敢打人！」快跑！`
+              ? '保全：「喂！敢在賣場動手！」— 追捕開始！'
+              : `教官：「${getSchoolCallName('同學')}！竟然敢打人！」— 追捕開始！`
           );
           break;
         }
@@ -1636,7 +1633,6 @@
       if (!hit) playTone(200, 0.08, 'sine', 0.06);
     }
 
-    // ========= 主迴圈 =========
     let lastTime = performance.now();
     function animate(now) {
       requestAnimationFrame(animate);
@@ -1682,13 +1678,26 @@
         if (!colliders.some(c => c.intersectsBox(pBoxZ))) playerPos.z = nextZ;
 
         let groundY = 0;
+        let onCashierNow = false;
         if (currentMode === 'school') {
-          if (playerPos.x >= STAGE_BOX.minX && playerPos.x <= STAGE_BOX.maxX &&
-              playerPos.z >= STAGE_BOX.minZ && playerPos.z <= STAGE_BOX.maxZ &&
-              playerPos.y >= STAGE_BOX.topY - 0.45) {
+          if (isInsideStageXZ(playerPos.x, playerPos.z) && playerPos.y >= STAGE_BOX.topY - 0.45) {
             groundY = STAGE_BOX.topY;
           }
+        } else if (currentMode === 'supermarket') {
+          for (const cb of cashierBoxes) {
+            if (playerPos.x >= cb.minX && playerPos.x <= cb.maxX &&
+                playerPos.z >= cb.minZ && playerPos.z <= cb.maxZ &&
+                playerPos.y >= cb.topY - 0.4) {
+              groundY = cb.topY;
+              onCashierNow = true;
+              break;
+            }
+          }
         }
+        if (onCashierNow && !wasOnCashier) {
+          showToast('收銀員喝斥：「喂！不要踩在收銀台上！快下來！」', 2600);
+        }
+        wasOnCashier = onCashierNow;
 
         playerVelY -= 19 * dt;
         playerPos.y += playerVelY * dt;
@@ -1750,8 +1759,8 @@
             document.getElementById('scoreBadge').textContent = `瘋狂指數：${score}`;
             triggerWanted(
               t.type === 'tissue'
-                ? '工作人員：「喂！你把衛生紙塔撞倒了！」保全追過來了！'
-                : '工作人員：「喂！你把罐頭塔撞倒了！」保全追過來了！'
+                ? '工作人員：「喂！你把衛生紙塔撞倒了！」— 追捕開始！'
+                : '工作人員：「喂！你把罐頭塔撞倒了！」— 追捕開始！'
             );
             t.items.forEach(it => {
               it.fallen = true;
@@ -1875,7 +1884,7 @@
               const npcIn = isInsideSchool(n.mesh.position.x, n.mesh.position.z);
               const plrIn = isInsideSchool(playerPos.x, playerPos.z);
               if (npcIn !== plrIn) {
-                tx = 0; tz = npcIn ? 48.0 : 42.0;
+                tx = 0; tz = npcIn ? 48.5 : 41.0;
               }
             }
             moved = moveNPCWithAvoid(n, tx, tz, 5.2, dt);
@@ -1883,10 +1892,15 @@
           } else if (n.state === 'returning') {
             let tx = n.homeX, tz = n.homeZ;
             if (currentMode === 'school' && !isInsideSchool(n.mesh.position.x, n.mesh.position.z)) {
-              tx = 0; tz = 42.0;
+              if (Math.abs(n.mesh.position.x) > 2.2) {
+                tx = 0; tz = 49.0;
+              } else {
+                tx = 0; tz = 41.0;
+              }
             }
-            moved = moveNPCWithAvoid(n, tx, tz, 4.0, dt);
-            if (Math.hypot(n.homeX - n.mesh.position.x, n.homeZ - n.mesh.position.z) < 0.8) {
+            moved = moveNPCWithAvoid(n, tx, tz, 4.4, dt);
+            if (Math.hypot(n.homeX - n.mesh.position.x, n.homeZ - n.mesh.position.z) < 0.85) {
+              n.mesh.position.set(n.homeX, n.homeY, n.homeZ);
               n.state = 'idle';
             }
           } else if (n.state === 'scold') {
@@ -1939,8 +1953,18 @@
             if (n.wanderTimer <= 0 || Math.hypot(n.targetX - n.mesh.position.x, n.targetZ - n.mesh.position.z) < 1.2) {
               n.wanderTimer = 2.5 + Math.random() * 3.0;
               if (currentMode === 'school') {
-                n.targetX = n.role === 'student' ? (Math.random() - 0.5) * 52 : (Math.random() - 0.5) * 40;
-                n.targetZ = n.role === 'student' ? (-8 + Math.random() * 38) : (-20 + Math.random() * 14);
+                if (n.role === 'student') {
+                  n.targetX = (Math.random() - 0.5) * 52;
+                  n.targetZ = -4 + Math.random() * 34;
+                } else {
+                  if (n.homeZ > 0) {
+                    n.targetX = (Math.random() - 0.5) * 44;
+                    n.targetZ = 2 + Math.random() * 24;
+                  } else {
+                    n.targetX = (Math.random() - 0.5) * 44;
+                    n.targetZ = -20 + Math.random() * 2;
+                  }
+                }
               } else {
                 n.targetX = n.homeX + (Math.random() - 0.5) * 14;
                 n.targetZ = n.homeZ + (Math.random() - 0.5) * 10;
@@ -1953,6 +1977,12 @@
             }
           }
 
+          if (currentMode === 'school' && n.role === 'director' && isInsideStageXZ(n.mesh.position.x, n.mesh.position.z)) {
+            n.mesh.position.y = STAGE_BOX.topY;
+          } else {
+            n.mesh.position.y = 0;
+          }
+
           if (moved) {
             n.walkPhase += dt * 7.5;
             n.lLeg.rotation.x = Math.sin(n.walkPhase) * 0.5;
@@ -1963,6 +1993,24 @@
             }
           } else {
             n.lLeg.rotation.x = 0; n.rLeg.rotation.x = 0;
+          }
+        }
+
+        for (let i = 0; i < npcs.length; i++) {
+          for (let j = i + 1; j < npcs.length; j++) {
+            const a = npcs[i], b = npcs[j];
+            if (a.role === 'gateGuard' || b.role === 'gateGuard') continue;
+            const dx = b.mesh.position.x - a.mesh.position.x;
+            const dz = b.mesh.position.z - a.mesh.position.z;
+            const d = Math.hypot(dx, dz);
+            if (d > 0.001 && d < 0.95) {
+              const push = (0.95 - d) * 0.5;
+              const ux = dx / d, uz = dz / d;
+              a.mesh.position.x -= ux * push;
+              a.mesh.position.z -= uz * push;
+              b.mesh.position.x += ux * push;
+              b.mesh.position.z += uz * push;
+            }
           }
         }
 
