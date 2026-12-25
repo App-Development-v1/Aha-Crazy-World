@@ -522,6 +522,44 @@
     function playPunchSFX() { playTone(130, 0.14, 'sawtooth', 0.25); playTone(70, 0.18, 'triangle', 0.22); }
     function playCrashSFX() { playTone(190, 0.22, 'square', 0.18); playTone(90, 0.3, 'sawtooth', 0.2); }
 
+    // 逃脫成功（答對／過關音效）
+    function playSuccessSFX() {
+      ensureAudio();
+      if (!audioCtx) return;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.1);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime + i * 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.1 + 0.35);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + i * 0.1);
+        osc.stop(audioCtx.currentTime + i * 0.1 + 0.36);
+      });
+    }
+
+    // 被抓住（失敗音效）
+    function playFailSFX() {
+      ensureAudio();
+      if (!audioCtx) return;
+      const notes = [349.23, 311.13, 261.63, 196.0];
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.18);
+        gain.gain.setValueAtTime(0.16, audioCtx.currentTime + i * 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.18 + 0.32);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + i * 0.18);
+        osc.stop(audioCtx.currentTime + i * 0.18 + 0.34);
+      });
+    }
+
     const fireAudio = new Audio('fire.mp3');
     const alarmAudio = new Audio('alarm.mp3');
     const bgmAudio = new Audio('bgm.mp3');
@@ -796,7 +834,8 @@
     let score = 0;
     let wanted = false;
     let escapeTimer = 0;
-    const ESCAPE_DURATION = 15.0;
+    const ESCAPE_DURATION_SCHOOL = 30.0;
+    const ESCAPE_DURATION_MARKET = 15.0;
 
     let alarmActive = false;
     let activeAlarmType = null;
@@ -1149,6 +1188,45 @@
       return true;
     }
 
+    // 防止玩家或 NPC 被推進牆壁／貨架／司令台內部
+    function safePushOut(entityPos, radius, role, allowStageTop = false) {
+      const testBox = (x, z) => new THREE.Box3(
+        new THREE.Vector3(x - radius, 0.2, z - radius),
+        new THREE.Vector3(x + radius, 1.8, z + radius)
+      );
+      // 限制在邊界內
+      if (currentMode === 'supermarket') {
+        entityPos.x = Math.max(-50.5, Math.min(50.5, entityPos.x));
+        entityPos.z = Math.max(-50.5, Math.min(50.5, entityPos.z));
+      }
+      // 若卡進任何 collider，將其沿最近方向推出
+      for (const c of colliders) {
+        const b = testBox(entityPos.x, entityPos.z);
+        if (c.intersectsBox(b)) {
+          const pushL = b.max.x - c.min.x;
+          const pushR = c.max.x - b.min.x;
+          const pushF = b.max.z - c.min.z;
+          const pushB = c.max.z - b.min.z;
+          const minP = Math.min(pushL, pushR, pushF, pushB);
+          if (minP === pushL) entityPos.x -= pushL + 0.02;
+          else if (minP === pushR) entityPos.x += pushR + 0.02;
+          else if (minP === pushF) entityPos.z -= pushF + 0.02;
+          else entityPos.z += pushB + 0.02;
+        }
+      }
+      if (currentMode === 'school' && role !== 'director' && !allowStageTop && isInsideStageXZ(entityPos.x, entityPos.z, radius)) {
+        const dL = Math.abs(entityPos.x - (STAGE_BOX.minX - radius));
+        const dR = Math.abs((STAGE_BOX.maxX + radius) - entityPos.x);
+        const dF = Math.abs(entityPos.z - (STAGE_BOX.minZ - radius));
+        const dB = Math.abs((STAGE_BOX.maxZ + radius) - entityPos.z);
+        const m = Math.min(dL, dR, dF, dB);
+        if (m === dL) entityPos.x = STAGE_BOX.minX - radius - 0.05;
+        else if (m === dR) entityPos.x = STAGE_BOX.maxX + radius + 0.05;
+        else if (m === dF) entityPos.z = STAGE_BOX.minZ - radius - 0.05;
+        else entityPos.z = STAGE_BOX.maxZ + radius + 0.05;
+      }
+    }
+
     function moveNPCWithAvoid(n, targetX, targetZ, spd, dt) {
       const dx = targetX - n.mesh.position.x;
       const dz = targetZ - n.mesh.position.z;
@@ -1383,15 +1461,24 @@
         b2.position.set(i, h1 / 2, -76); addObj(b2, true);
       }
 
-      const carColors = [0xe53935, 0x1e88e5, 0xfdd835, 0xf5f5f5, 0x43a047];
-      for (let i = 0; i < 6; i++) {
+      // 車子依車道均勻錯開且統一車速，避免互相追撞重疊
+      const carColors = [0xe53935, 0x1e88e5, 0xfdd835, 0xf5f5f5, 0x43a047, 0xff9800];
+      const lane0 = [-75, -5, 65];
+      const lane1 = [-40, 30, 100];
+      lane0.forEach((lx, i) => {
         const car = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.5, 2.2), new THREE.MeshStandardMaterial({ color: carColors[i % carColors.length] }));
-        const laneZ = i % 2 === 0 ? 55 : 61;
-        car.position.set(-70 + i * 28, 0.75, laneZ);
+        car.position.set(lx, 0.75, 55);
         car.castShadow = true;
         scene.add(car); worldObjects.push(car);
-        streetCars.push({ mesh: car, dir: i % 2 === 0 ? 1 : -1, speed: 9 + Math.random() * 5 });
-      }
+        streetCars.push({ mesh: car, dir: 1, speed: 11.0 });
+      });
+      lane1.forEach((lx, i) => {
+        const car = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.5, 2.2), new THREE.MeshStandardMaterial({ color: carColors[(i + 3) % carColors.length] }));
+        car.position.set(lx, 0.75, 61);
+        car.castShadow = true;
+        scene.add(car); worldObjects.push(car);
+        streetCars.push({ mesh: car, dir: -1, speed: 11.0 });
+      });
 
       createButton(-14, 1.8, -21.8, 0, 'fire', '火災警報器（長按觸發）');
       createButton(14, 1.8, -21.8, 0, 'emergency', '緊急求救按鈕（點擊觸發）');
@@ -1487,6 +1574,7 @@
       isRunning = false; isPaused = false;
       stopAllAlarms();
       stopChaseBgm();
+      playFailSFX(); // 被抓住失敗音效
       document.exitPointerLock?.();
       document.getElementById('hud').style.display = 'none';
       document.getElementById('touchControls').style.display = 'none';
@@ -1640,7 +1728,7 @@
 
     function triggerWanted(msg) {
       wanted = true;
-      escapeTimer = ESCAPE_DURATION;
+      escapeTimer = currentMode === 'school' ? ESCAPE_DURATION_SCHOOL : ESCAPE_DURATION_MARKET;
       document.getElementById('wantedBadge').style.display = 'block';
       startChaseBgm();
       showToast(msg);
@@ -1693,6 +1781,7 @@
           const len = Math.hypot(dx, dz) || 1;
           n.mesh.position.x += (dx / len) * 2.2;
           n.mesh.position.z += (dz / len) * 2.2;
+          safePushOut(n.mesh.position, 0.42, n.role, false);
           hit = true;
           score += 150;
           document.getElementById('scoreBadge').textContent = `瘋狂指數：${score}`;
@@ -1789,6 +1878,8 @@
             }
           }
         }
+        // 推開後再次確認玩家不會被推進牆壁裡面
+        safePushOut(playerPos, 0.35, 'player', playerPos.y >= STAGE_BOX.topY - 0.35);
 
         let groundY = 0;
         let onCashierNow = false;
@@ -2134,6 +2225,7 @@
           }
         }
 
+        // NPC 互相排斥並確保推開後不會把對方推進牆壁
         for (let i = 0; i < npcs.length; i++) {
           for (let j = i + 1; j < npcs.length; j++) {
             const a = npcs[i], b = npcs[j];
@@ -2150,6 +2242,8 @@
               a.mesh.position.z -= uz * push;
               b.mesh.position.x += ux * push;
               b.mesh.position.z += uz * push;
+              safePushOut(a.mesh.position, 0.42, a.role, false);
+              safePushOut(b.mesh.position, 0.42, b.role, false);
             }
           }
         }
@@ -2160,6 +2254,7 @@
           if (escapeTimer <= 0) {
             wanted = false;
             stopChaseBgm();
+            playSuccessSFX(); // 逃脫成功答對／過關音效
             score += 300;
             document.getElementById('scoreBadge').textContent = `瘋狂指數：${score}`;
             document.getElementById('wantedBadge').style.display = 'none';
