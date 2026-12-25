@@ -219,7 +219,6 @@
       touch-action: pan-y;
     }
 
-    /* 首頁專屬背景：橫式用 bg_com.png，直式用 bg_phone.png */
     #lobbyScreen {
       background-color: #0c0f1c;
       background-image: linear-gradient(rgba(12, 15, 28, 0.28), rgba(12, 15, 28, 0.42)), url('./bg_com.png');
@@ -463,7 +462,7 @@
       <div class="mode-grid">
         <div class="mode-card" onclick="startGame('supermarket')">
           <h3>🛒 超大型量販賣場</h3>
-          <p>收銀台配有會動的傳送帶、POS 機與收銀機（可跳上去，不能穿過！），每位收銀台都有顧客排隊結帳並自動補位。</p>
+          <p>收銀台配有會動的傳送帶、POS 機與收銀機（可跳上去，不能穿過！），5 個收銀台每 10 秒輪流結帳完一位並自動補位。</p>
         </div>
         <div class="mode-card" onclick="startGame('school')">
           <h3>🏫 校園翻牆大作戰</h3>
@@ -815,7 +814,9 @@
     let npcs = [];
     let buttons = [];
     let streetCars = [];
-    let checkoutQueues = []; // 每個收銀台獨立排隊管理
+    let checkoutQueues = [];
+    let globalCheckoutTimer = 10.0;
+    let activeCheckoutIdx = 0;
     let cashierBoxes = [];
     let flagMesh = null;
 
@@ -894,6 +895,27 @@
       scene.add(dir); worldObjects.push(dir);
     }
 
+    // 幫購物車或購物籃加上商品
+    function addGoodsToContainer(container, isCart) {
+      const goodsColors = [0xff5252, 0xffd740, 0x40c4ff, 0x69f0ae, 0xe040fb, 0xffffff];
+      const count = isCart ? 4 : 2;
+      for (let i = 0; i < count; i++) {
+        const gw = isCart ? 0.18 + Math.random() * 0.1 : 0.14;
+        const gh = isCart ? 0.16 + Math.random() * 0.12 : 0.14;
+        const gd = isCart ? 0.18 + Math.random() * 0.1 : 0.14;
+        const item = new THREE.Mesh(
+          new THREE.BoxGeometry(gw, gh, gd),
+          new THREE.MeshStandardMaterial({ color: goodsColors[(i + Math.floor(Math.random() * goodsColors.length)) % goodsColors.length] })
+        );
+        if (isCart) {
+          item.position.set((i % 2 === 0 ? -0.14 : 0.14), 0.56 + Math.floor(i / 2) * 0.14, 0.82 + (i % 2 === 0 ? 0.16 : -0.06));
+        } else {
+          item.position.set(0.42 + (i === 0 ? -0.08 : 0.08), 0.78, 0.15);
+        }
+        container.add(item);
+      }
+    }
+
     function createNPC(x, z, role, color, hairColor = 0x222222, opts = {}) {
       const g = new THREE.Group();
       const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d });
@@ -970,12 +992,14 @@
         const handle = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.06, 0.06), new THREE.MeshStandardMaterial({ color: 0xd32f2f }));
         handle.position.set(0, 0.92, 0.48);
         cart.add(basket, base, handle);
+        addGoodsToContainer(cart, true);
         g.add(cart);
         lArm.rotation.x = -0.9; rArm.rotation.x = -0.9;
       } else if (opts.prop === 'basket') {
         const basket = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.32), new THREE.MeshStandardMaterial({ color: 0xe53935 }));
         basket.position.set(0.42, 0.72, 0.15);
         g.add(basket);
+        addGoodsToContainer(g, false);
         rArm.rotation.x = -0.45;
       }
 
@@ -987,6 +1011,9 @@
       g.add(lLeg, rLeg);
       const homeY = opts.homeY || 0;
       g.position.set(x, homeY, z);
+      if (opts.faceX !== undefined && opts.faceZ !== undefined) {
+        g.rotation.y = Math.atan2(opts.faceX - x, opts.faceZ - z);
+      }
       scene.add(g); worldObjects.push(g);
 
       const npc = {
@@ -998,8 +1025,9 @@
         stunTimer: 0, scoldCooldown: 0, walkPhase: Math.random() * 6,
         wanderTimer: Math.random() * 2,
         prop: opts.prop || null,
-        checkoutTimer: 0,
-        queueIdx: opts.queueIdx ?? -1
+        queueIdx: opts.queueIdx ?? -1,
+        stationary: !!opts.stationary,
+        faceX: opts.faceX, faceZ: opts.faceZ
       };
       npcs.push(npc);
       return npc;
@@ -1145,7 +1173,8 @@
       scene.fog = new THREE.Fog(0x23272f, 45, 125);
       addLightSetup(false);
 
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(104, 104), new THREE.MeshStandardMaterial({ color: 0xb0b8c1 }));
+      // 賣場地板改為中灰色（不要淺），確保白色滑桿清晰可見
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(104, 104), new THREE.MeshStandardMaterial({ color: 0x6b7280 }));
       floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
       addObj(floor);
 
@@ -1197,9 +1226,11 @@
         g.position.set(x, 0, 36);
         addObj(g, false);
         cashierBoxes.push({ minX: x - 2.3, maxX: x + 2.3, minZ: 35.1, maxZ: 36.9, topY: 1.1 });
-        checkoutQueues.push({ x, z: 33.6, members: [], timer: 4 + Math.random() * 2 });
+        checkoutQueues.push({ x, z: 33.4, members: [] });
         createNPC(x, 38.2, 'staff', 0x2e7d32);
       }
+      globalCheckoutTimer = 10.0;
+      activeCheckoutIdx = 0;
 
       const fridgeMat = new THREE.MeshStandardMaterial({ color: 0x81d4fa, metalness: 0.3, roughness: 0.25 });
       for (let x = -30; x <= 30; x += 15) {
@@ -1222,10 +1253,10 @@
       createButton(-51.1, 1.8, -24, Math.PI / 2, 'emergency', '緊急求救按鈕（點擊觸發）');
       createButton(51.1, 1.8, -24, -Math.PI / 2, 'fire', '火災警報器（長按觸發）');
 
-      // 增加賣場顧客總數至 24 位，確保每個收銀台皆有人排隊並自動補位
       const custColors = [0x3498db, 0xe67e22, 0x9b59b6, 0x1abc9c, 0xf1c40f, 0xe84393, 0x00bcd4, 0xff7043];
       for (let i = 0; i < 24; i++) {
-        const prop = i % 3 === 0 ? 'cart' : (i % 3 === 1 ? 'basket' : null);
+        // 所有排隊與多數顧客都攜帶含商品的購物車或購物籃
+        const prop = (i < checkoutQueues.length * 2) ? (i % 2 === 0 ? 'cart' : 'basket') : (i % 3 === 0 ? 'cart' : (i % 3 === 1 ? 'basket' : null));
         let qIdx = -1;
         let sx = (Math.random() - 0.5) * 60;
         let sz = -30 + Math.random() * 52;
@@ -1233,7 +1264,7 @@
           qIdx = i % checkoutQueues.length;
           const posInQ = Math.floor(i / checkoutQueues.length);
           sx = checkoutQueues[qIdx].x;
-          sz = checkoutQueues[qIdx].z - posInQ * 2.1;
+          sz = checkoutQueues[qIdx].z - posInQ * 2.8; // 加大間距避免推車重疊
         }
         const cNpc = createNPC(sx, sz, 'customer', custColors[i % custColors.length], 0x222222, { prop, queueIdx: qIdx });
         if (qIdx >= 0) checkoutQueues[qIdx].members.push(cNpc);
@@ -1356,14 +1387,23 @@
       for (let i = 0; i < 16; i++) {
         createNPC((Math.random() - 0.5) * 56, -4 + Math.random() * 34, 'student', i % 2 === 0 ? 0x5dade2 : 0xf5b041);
       }
+
+      // 司令台附近的老師增加兩位（共 4 位在司令台附近）
       createNPC(-18, -18, 'teacher', 0x27ae60);
       createNPC(18, -18, 'teacher', 0x27ae60);
-      createNPC(-16, 10, 'teacher', 0x27ae60);
-      createNPC(16, 10, 'teacher', 0x27ae60);
+      createNPC(-10, -14, 'teacher', 0x27ae60, 0x222222, { faceX: 0, faceZ: 12 });
+      createNPC(10, -14, 'teacher', 0x27ae60, 0x222222, { faceX: 0, faceZ: 12 });
 
-      createNPC(0, -13.6, 'director', 0x81d4fa, 0x222222, { homeY: 1.4 });
-      createNPC(-22, 22, 'instructor', 0x4a5d23);
-      createNPC(22, 22, 'instructor', 0x4a5d23);
+      // 操場老師：固定待在 PU 跑道外面，面向操場中央 (0, 12)，不會走動
+      createNPC(-30, 12, 'teacher', 0x27ae60, 0x222222, { stationary: true, faceX: 0, faceZ: 12 });
+      createNPC(30, 12, 'teacher', 0x27ae60, 0x222222, { stationary: true, faceX: 0, faceZ: 12 });
+
+      // 主任：站在司令台上
+      createNPC(0, -13.6, 'director', 0x81d4fa, 0x222222, { homeY: 1.4, faceX: 0, faceZ: 12 });
+
+      // 兩位教官：面對司令台 (0, -14)
+      createNPC(-22, 22, 'instructor', 0x4a5d23, 0x222222, { faceX: 0, faceZ: -14 });
+      createNPC(22, 22, 'instructor', 0x4a5d23, 0x222222, { faceX: 0, faceZ: -14 });
 
       playerPos.set(0, 0, 26); playerFacing = Math.PI; camYaw = 0;
     }
@@ -1614,7 +1654,7 @@
       showToast(type === 'fire' ? '🔥 火災警報器大作！全場警示燈連動閃紅燈！' : '⚠️ 緊急求救按鈕觸發！全場警示燈連動閃紅燈！');
       npcs.forEach(n => {
         if (n.role === 'security' || n.role === 'instructor' || n.role === 'director') n.state = 'scold';
-        else if (n.role !== 'gateGuard') n.state = 'panic';
+        else if (n.role !== 'gateGuard' && !n.stationary) n.state = 'panic';
       });
     }
 
@@ -1661,11 +1701,9 @@
       lastTime = now;
 
       if (isRunning && !isPaused) {
-        // 電腦左右方向鍵改成環繞視角（跟滑鼠一樣）
         if (keys['ArrowLeft']) camYaw += 2.2 * dt;
         if (keys['ArrowRight']) camYaw -= 2.2 * dt;
 
-        // 賣場傳送帶捲動動畫
         if (currentMode === 'supermarket') {
           TEX.belt.offset.x -= dt * 0.85;
         }
@@ -1714,7 +1752,6 @@
         if (!colliders.some(c => c.intersectsBox(pBoxX)) && !hitStageX && !hitCashX) playerPos.x = nextX;
         if (!colliders.some(c => c.intersectsBox(pBoxZ)) && !hitStageZ && !hitCashZ) playerPos.z = nextZ;
 
-        // 撞到人防穿透（真的撞到但不會飛走）並觸發台詞
         bumpCooldown = Math.max(0, bumpCooldown - dt);
         for (const n of npcs) {
           if (Math.abs(playerPos.y - n.mesh.position.y) > 1.3) continue;
@@ -1923,29 +1960,25 @@
           }
         }
 
-        // 收銀台排隊與自動補位機制
-        if (currentMode === 'supermarket') {
-          checkoutQueues.forEach((q, qIdx) => {
-            if (q.members.length > 0) {
-              const front = q.members[0];
-              if (Math.hypot(front.mesh.position.x - q.x, front.mesh.position.z - q.z) < 0.8) {
-                q.timer -= dt;
-                if (q.timer <= 0) {
-                  q.timer = 4.5 + Math.random() * 2.5;
-                  const done = q.members.shift();
-                  done.queueIdx = -1;
-                  done.targetX = (Math.random() - 0.5) * 60;
-                  done.targetZ = -28 + Math.random() * 44;
-                  // 找一位自由逛街的顧客補上隊伍尾端
-                  const freeCust = npcs.find(n => n.role === 'customer' && n.queueIdx === -1 && n.state === 'idle');
-                  if (freeCust) {
-                    freeCust.queueIdx = qIdx;
-                    q.members.push(freeCust);
-                  }
-                }
+        // 5 個收銀台輪流每 10 秒結帳完一位（1→2→3→4→5→1）
+        if (currentMode === 'supermarket' && checkoutQueues.length > 0) {
+          globalCheckoutTimer -= dt;
+          if (globalCheckoutTimer <= 0) {
+            globalCheckoutTimer = 10.0;
+            const q = checkoutQueues[activeCheckoutIdx];
+            if (q && q.members.length > 0) {
+              const done = q.members.shift();
+              done.queueIdx = -1;
+              done.targetX = (Math.random() - 0.5) * 60;
+              done.targetZ = -28 + Math.random() * 44;
+              const freeCust = npcs.find(n => n.role === 'customer' && n.queueIdx === -1 && n.state === 'idle');
+              if (freeCust) {
+                freeCust.queueIdx = activeCheckoutIdx;
+                q.members.push(freeCust);
               }
             }
-          });
+            activeCheckoutIdx = (activeCheckoutIdx + 1) % checkoutQueues.length;
+          }
         }
 
         for (const n of npcs) {
@@ -1984,6 +2017,9 @@
             moved = moveNPCWithAvoid(n, tx, tz, 4.4, dt);
             if (Math.hypot(n.homeX - n.mesh.position.x, n.homeZ - n.mesh.position.z) < 0.85) {
               n.mesh.position.set(n.homeX, n.homeY, n.homeZ);
+              if (n.faceX !== undefined && n.faceZ !== undefined) {
+                n.mesh.rotation.y = Math.atan2(n.faceX - n.homeX, n.faceZ - n.homeZ);
+              }
               n.state = 'idle';
             }
           } else if (n.state === 'scold') {
@@ -2016,11 +2052,16 @@
               const q = checkoutQueues[n.queueIdx];
               const idxInQ = q.members.indexOf(n);
               const tx = q.x;
-              const tz = q.z - idxInQ * 2.1;
-              if (Math.hypot(tx - n.mesh.position.x, tz - n.mesh.position.z) > 0.35) {
+              const tz = q.z - idxInQ * 2.8;
+              const dq = Math.hypot(tx - n.mesh.position.x, tz - n.mesh.position.z);
+              if (dq > 0.25) {
                 moved = moveNPCWithAvoid(n, tx, tz, 2.4, dt);
               } else {
-                n.mesh.rotation.y = 0; // 面向收銀台
+                // 站定位排隊時腳不再一直動
+                n.mesh.position.x = tx;
+                n.mesh.position.z = tz;
+                n.mesh.rotation.y = 0;
+                moved = false;
               }
             } else {
               n.wanderTimer -= dt;
@@ -2032,31 +2073,34 @@
               moved = moveNPCWithAvoid(n, n.targetX, n.targetZ, 2.1, dt);
             }
           } else if (n.role === 'student' || n.role === 'teacher' || n.role === 'staff') {
-            n.wanderTimer -= dt;
-            if (n.wanderTimer <= 0 || Math.hypot(n.targetX - n.mesh.position.x, n.targetZ - n.mesh.position.z) < 1.2) {
-              n.wanderTimer = 2.5 + Math.random() * 3.0;
-              if (currentMode === 'school') {
-                if (n.role === 'student') {
-                  n.targetX = (Math.random() - 0.5) * 52;
-                  n.targetZ = -4 + Math.random() * 34;
-                } else {
-                  if (n.homeZ > 0) {
-                    n.targetX = (Math.random() - 0.5) * 44;
-                    n.targetZ = 2 + Math.random() * 24;
-                  } else {
-                    n.targetX = (Math.random() - 0.5) * 44;
-                    n.targetZ = -20 + Math.random() * 2;
-                  }
-                }
-              } else {
-                n.targetX = n.homeX + (Math.random() - 0.5) * 14;
-                n.targetZ = n.homeZ + (Math.random() - 0.5) * 10;
+            if (n.stationary) {
+              // 操場外老師固定站位並面向操場中央
+              if (n.faceX !== undefined && n.faceZ !== undefined) {
+                n.mesh.rotation.y = Math.atan2(n.faceX - n.mesh.position.x, n.faceZ - n.mesh.position.z);
               }
-            }
-            if (currentMode === 'supermarket' && n.homeZ > 36) {
               moved = false;
             } else {
-              moved = moveNPCWithAvoid(n, n.targetX, n.targetZ, 2.0, dt);
+              n.wanderTimer -= dt;
+              if (n.wanderTimer <= 0 || Math.hypot(n.targetX - n.mesh.position.x, n.targetZ - n.mesh.position.z) < 1.2) {
+                n.wanderTimer = 2.5 + Math.random() * 3.0;
+                if (currentMode === 'school') {
+                  if (n.role === 'student') {
+                    n.targetX = (Math.random() - 0.5) * 52;
+                    n.targetZ = -4 + Math.random() * 34;
+                  } else {
+                    n.targetX = (Math.random() - 0.5) * 44;
+                    n.targetZ = -20 + Math.random() * 4;
+                  }
+                } else {
+                  n.targetX = n.homeX + (Math.random() - 0.5) * 14;
+                  n.targetZ = n.homeZ + (Math.random() - 0.5) * 10;
+                }
+              }
+              if (currentMode === 'supermarket' && n.homeZ > 36) {
+                moved = false;
+              } else {
+                moved = moveNPCWithAvoid(n, n.targetX, n.targetZ, 2.0, dt);
+              }
             }
           }
 
@@ -2079,15 +2123,18 @@
           }
         }
 
+        // NPC 互相排斥（跳過排隊中的顧客與固定站位 NPC，避免互相推擠導致重疊）
         for (let i = 0; i < npcs.length; i++) {
           for (let j = i + 1; j < npcs.length; j++) {
             const a = npcs[i], b = npcs[j];
             if (a.role === 'gateGuard' || b.role === 'gateGuard') continue;
+            if (a.stationary || b.stationary) continue;
+            if (a.queueIdx >= 0 || b.queueIdx >= 0) continue;
             const dx = b.mesh.position.x - a.mesh.position.x;
             const dz = b.mesh.position.z - a.mesh.position.z;
             const d = Math.hypot(dx, dz);
-            if (d > 0.001 && d < 0.95) {
-              const push = (0.95 - d) * 0.5;
+            if (d > 0.001 && d < 1.15) {
+              const push = (1.15 - d) * 0.5;
               const ux = dx / d, uz = dz / d;
               a.mesh.position.x -= ux * push;
               a.mesh.position.z -= uz * push;
