@@ -1137,7 +1137,7 @@
       scene.fog = new THREE.Fog(0x23272f, 45, 125);
       addLightSetup(false);
 
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(104, 104), new THREE.MeshStandardMaterial({ map: TEX.tile }));
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(104, 104), new THREE.MeshStandardMaterial({ color: 0xb0b8c1 }));
       floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
       addObj(floor);
 
