@@ -524,8 +524,12 @@
 
     const fireAudio = new Audio('fire.mp3');
     const alarmAudio = new Audio('alarm.mp3');
+    const bgmAudio = new Audio('bgm.mp3');
     fireAudio.preload = 'auto';
     alarmAudio.preload = 'auto';
+    bgmAudio.preload = 'auto';
+    bgmAudio.loop = true;
+
     let currentAlarmAudio = null;
     let audioUnlocked = false;
     let sirenFallbackTick = 0;
@@ -533,7 +537,7 @@
     function unlockMobileAudios() {
       if (audioUnlocked) return;
       audioUnlocked = true;
-      [fireAudio, alarmAudio].forEach(a => {
+      [fireAudio, alarmAudio, bgmAudio].forEach(a => {
         const prevVol = a.volume;
         a.volume = 0;
         const p = a.play();
@@ -544,6 +548,17 @@
           a.volume = prevVol;
         }
       });
+    }
+
+    function startChaseBgm() {
+      if (isPaused) return;
+      if (bgmAudio.paused) {
+        bgmAudio.play().catch(() => {});
+      }
+    }
+
+    function stopChaseBgm() {
+      try { bgmAudio.pause(); bgmAudio.currentTime = 0; } catch (e) {}
     }
 
     function clearAlarmState(showMsg = true) {
@@ -895,7 +910,6 @@
       scene.add(dir); worldObjects.push(dir);
     }
 
-    // 幫購物車或購物籃加上商品
     function addGoodsToContainer(container, isCart) {
       const goodsColors = [0xff5252, 0xffd740, 0x40c4ff, 0x69f0ae, 0xe040fb, 0xffffff];
       const count = isCart ? 4 : 2;
@@ -1173,7 +1187,6 @@
       scene.fog = new THREE.Fog(0x23272f, 45, 125);
       addLightSetup(false);
 
-      // 賣場地板改為中灰色（不要淺），確保白色滑桿清晰可見
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(104, 104), new THREE.MeshStandardMaterial({ color: 0x6b7280 }));
       floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
       addObj(floor);
@@ -1255,7 +1268,6 @@
 
       const custColors = [0x3498db, 0xe67e22, 0x9b59b6, 0x1abc9c, 0xf1c40f, 0xe84393, 0x00bcd4, 0xff7043];
       for (let i = 0; i < 24; i++) {
-        // 所有排隊與多數顧客都攜帶含商品的購物車或購物籃
         const prop = (i < checkoutQueues.length * 2) ? (i % 2 === 0 ? 'cart' : 'basket') : (i % 3 === 0 ? 'cart' : (i % 3 === 1 ? 'basket' : null));
         let qIdx = -1;
         let sx = (Math.random() - 0.5) * 60;
@@ -1264,7 +1276,7 @@
           qIdx = i % checkoutQueues.length;
           const posInQ = Math.floor(i / checkoutQueues.length);
           sx = checkoutQueues[qIdx].x;
-          sz = checkoutQueues[qIdx].z - posInQ * 2.8; // 加大間距避免推車重疊
+          sz = checkoutQueues[qIdx].z - posInQ * 2.8;
         }
         const cNpc = createNPC(sx, sz, 'customer', custColors[i % custColors.length], 0x222222, { prop, queueIdx: qIdx });
         if (qIdx >= 0) checkoutQueues[qIdx].members.push(cNpc);
@@ -1388,20 +1400,15 @@
         createNPC((Math.random() - 0.5) * 56, -4 + Math.random() * 34, 'student', i % 2 === 0 ? 0x5dade2 : 0xf5b041);
       }
 
-      // 司令台附近的老師增加兩位（共 4 位在司令台附近）
       createNPC(-18, -18, 'teacher', 0x27ae60);
       createNPC(18, -18, 'teacher', 0x27ae60);
       createNPC(-10, -14, 'teacher', 0x27ae60, 0x222222, { faceX: 0, faceZ: 12 });
       createNPC(10, -14, 'teacher', 0x27ae60, 0x222222, { faceX: 0, faceZ: 12 });
 
-      // 操場老師：固定待在 PU 跑道外面，面向操場中央 (0, 12)，不會走動
       createNPC(-30, 12, 'teacher', 0x27ae60, 0x222222, { stationary: true, faceX: 0, faceZ: 12 });
       createNPC(30, 12, 'teacher', 0x27ae60, 0x222222, { stationary: true, faceX: 0, faceZ: 12 });
 
-      // 主任：站在司令台上
       createNPC(0, -13.6, 'director', 0x81d4fa, 0x222222, { homeY: 1.4, faceX: 0, faceZ: 12 });
-
-      // 兩位教官：面對司令台 (0, -14)
       createNPC(-22, 22, 'instructor', 0x4a5d23, 0x222222, { faceX: 0, faceZ: -14 });
       createNPC(22, 22, 'instructor', 0x4a5d23, 0x222222, { faceX: 0, faceZ: -14 });
 
@@ -1427,6 +1434,7 @@
       ensureAudio();
       unlockMobileAudios();
       stopAllAlarms();
+      stopChaseBgm();
       playerName = (nameInputEl.value || '').trim();
       localStorage.setItem('crazyWorldPlayerName', playerName);
       currentMode = mode;
@@ -1467,15 +1475,18 @@
       if (isPaused) {
         document.exitPointerLock?.();
         if (currentAlarmAudio) currentAlarmAudio.pause();
+        if (wanted) bgmAudio.pause();
       } else {
         if (!isTouchDevice()) canvas.requestPointerLock?.();
         if (currentAlarmAudio && alarmActive) currentAlarmAudio.play().catch(() => {});
+        if (wanted) bgmAudio.play().catch(() => {});
       }
     }
 
     function endGameCaught(msg) {
       isRunning = false; isPaused = false;
       stopAllAlarms();
+      stopChaseBgm();
       document.exitPointerLock?.();
       document.getElementById('hud').style.display = 'none';
       document.getElementById('touchControls').style.display = 'none';
@@ -1492,6 +1503,7 @@
     const goHome = () => {
       isRunning = false; isPaused = false;
       stopAllAlarms();
+      stopChaseBgm();
       document.exitPointerLock?.();
       document.getElementById('pauseScreen').style.display = 'none';
       document.getElementById('endScreen').style.display = 'none';
@@ -1613,6 +1625,7 @@
           triggerWanted(`教官：「${getSchoolCallName('同學')}！別翻牆逃跑！」`);
         } else {
           wanted = false;
+          stopChaseBgm();
           document.getElementById('wantedBadge').style.display = 'none';
           npcs.forEach(n => {
             if (n.role === 'instructor' || n.role === 'director') n.state = 'returning';
@@ -1629,6 +1642,7 @@
       wanted = true;
       escapeTimer = ESCAPE_DURATION;
       document.getElementById('wantedBadge').style.display = 'block';
+      startChaseBgm();
       showToast(msg);
     }
 
@@ -1960,7 +1974,6 @@
           }
         }
 
-        // 5 個收銀台輪流每 10 秒結帳完一位（1→2→3→4→5→1）
         if (currentMode === 'supermarket' && checkoutQueues.length > 0) {
           globalCheckoutTimer -= dt;
           if (globalCheckoutTimer <= 0) {
@@ -2057,7 +2070,6 @@
               if (dq > 0.25) {
                 moved = moveNPCWithAvoid(n, tx, tz, 2.4, dt);
               } else {
-                // 站定位排隊時腳不再一直動
                 n.mesh.position.x = tx;
                 n.mesh.position.z = tz;
                 n.mesh.rotation.y = 0;
@@ -2074,7 +2086,6 @@
             }
           } else if (n.role === 'student' || n.role === 'teacher' || n.role === 'staff') {
             if (n.stationary) {
-              // 操場外老師固定站位並面向操場中央
               if (n.faceX !== undefined && n.faceZ !== undefined) {
                 n.mesh.rotation.y = Math.atan2(n.faceX - n.mesh.position.x, n.faceZ - n.mesh.position.z);
               }
@@ -2123,7 +2134,6 @@
           }
         }
 
-        // NPC 互相排斥（跳過排隊中的顧客與固定站位 NPC，避免互相推擠導致重疊）
         for (let i = 0; i < npcs.length; i++) {
           for (let j = i + 1; j < npcs.length; j++) {
             const a = npcs[i], b = npcs[j];
@@ -2149,6 +2159,7 @@
           document.getElementById('wantedBadge').textContent = `🚨 被追捕中！剩餘逃脫時間：${Math.max(0, escapeTimer).toFixed(1)}s`;
           if (escapeTimer <= 0) {
             wanted = false;
+            stopChaseBgm();
             score += 300;
             document.getElementById('scoreBadge').textContent = `瘋狂指數：${score}`;
             document.getElementById('wantedBadge').style.display = 'none';
