@@ -523,11 +523,11 @@
       <div class="mode-grid">
         <div class="mode-card" onclick="startGame('supermarket')">
           <h3>🛒 超大型量販賣場</h3>
-          <p>收銀台配有會動的傳送帶、POS 機與收銀機（可跳上去，不能穿過！），5 個收銀台每 10 秒輪流結帳完一位並自動補位。</p>
+          <p>穿梭在熱鬧的賣場裡大鬧一番！撞倒高高疊起的衛生紙與罐頭塔、偷按牆上的火災警報器與緊急求救鈕、跳上收銀台惹毛店員，還能在保全追捕下驚險逃脫！</p>
         </div>
         <div class="mode-card" onclick="startGame('school')">
           <h3>🏫 校園翻牆大作戰</h3>
-          <p>大門口只進不出，警衛留守喝斥不離崗！主任站在司令台上（三根旗杆與中華民國國旗），教官與主任會從大門進出不重疊。</p>
+          <p>想辦法溜出校園吧！趁教官、主任和警衛不注意翻越圍牆，小心街道上呼嘯而過的車子。你也可以在操場上亂打人、按響校內警鈴，瘋狂指數滿了還能引發大地震！</p>
         </div>
         <div class="mode-card disabled">
           <h3>❓ 神秘第三模式</h3>
@@ -2271,7 +2271,6 @@
                 tx = 0; tz = 41.0;
               }
             } else if (currentMode === 'supermarket' && n.role === 'staff' && n.homeZ > 36) {
-              // 鎖定單一繞行方向，避免左右橫跳閃爍
               if (!n.returnSide) {
                 n.returnSide = n.mesh.position.x >= n.homeX ? 1 : -1;
               }
