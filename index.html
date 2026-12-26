@@ -2269,6 +2269,12 @@
               } else {
                 tx = 0; tz = 41.0;
               }
+            } else if (currentMode === 'supermarket' && n.role === 'staff' && n.homeZ > 36) {
+              // 收銀員若在收銀台前方 (z < 37.2)，先從左右側繞過去再進收銀台後方，避免撞在正前方原地踏步
+              if (n.mesh.position.z < 37.2 && Math.abs(n.mesh.position.x - n.homeX) < 3.0) {
+                tx = n.homeX + (n.mesh.position.x >= n.homeX ? 3.2 : -3.2);
+                tz = n.mesh.position.z;
+              }
             }
             moved = moveNPCWithAvoid(n, tx, tz, 4.4, dt);
             if (Math.hypot(n.homeX - n.mesh.position.x, n.homeZ - n.mesh.position.z) < 0.85) {
