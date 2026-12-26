@@ -648,7 +648,7 @@
     }
 
     function startChaseBgm() {
-      if (isPaused) return;
+      if (isPaused || quakeActive) return;
       if (bgmAudio.paused) {
         bgmAudio.play().catch(() => {});
       }
@@ -956,6 +956,9 @@
       document.getElementById('quakeModal').style.display = 'none';
       quakeActive = true;
       quakeTimer = 15.0;
+      wanted = false;
+      stopChaseBgm();
+      document.getElementById('wantedBadge').style.display = 'none';
       document.getElementById('quakeBadge').style.display = 'block';
       playCrashSFX();
       showToast('🌋 大地震發生！全場劇烈搖晃坍塌！', 3000);
@@ -1284,11 +1287,11 @@
       );
       if (colliders.some(c => c.intersectsBox(box))) return false;
       if (currentMode === 'school' && role !== 'director' && isInsideStageXZ(x, z, radius)) return false;
-      if (currentMode === 'supermarket' && role !== 'staff' && isInsideCashierXZ(x, z, radius)) return false;
+      if (currentMode === 'supermarket' && isInsideCashierXZ(x, z, radius)) return false;
       return true;
     }
 
-    function safePushOut(entityPos, radius, role, allowStageTop = false) {
+    function safePushOut(entityPos, radius, role, allowStageTop = false, allowCashierTop = false) {
       const testBox = (x, z) => new THREE.Box3(
         new THREE.Vector3(x - radius, 0.2, z - radius),
         new THREE.Vector3(x + radius, 1.8, z + radius)
@@ -1324,6 +1327,20 @@
         else if (m === dR) entityPos.x = STAGE_BOX.maxX + radius + 0.05;
         else if (m === dF) entityPos.z = STAGE_BOX.minZ - radius - 0.05;
         else entityPos.z = STAGE_BOX.maxZ + radius + 0.05;
+      }
+      if (currentMode === 'supermarket' && !allowCashierTop) {
+        const cb = isInsideCashierXZ(entityPos.x, entityPos.z, radius);
+        if (cb) {
+          const dL = Math.abs(entityPos.x - (cb.minX - radius));
+          const dR = Math.abs((cb.maxX + radius) - entityPos.x);
+          const dF = Math.abs(entityPos.z - (cb.minZ - radius));
+          const dB = Math.abs((cb.maxZ + radius) - entityPos.z);
+          const m = Math.min(dL, dR, dF, dB);
+          if (m === dL) entityPos.x = cb.minX - radius - 0.05;
+          else if (m === dR) entityPos.x = cb.maxX + radius + 0.05;
+          else if (m === dF) entityPos.z = cb.minZ - radius - 0.05;
+          else entityPos.z = cb.maxZ + radius + 0.05;
+        }
       }
     }
 
@@ -1418,7 +1435,6 @@
         addObj(g, false, true);
         cashierBoxes.push({ minX: x - 2.3, maxX: x + 2.3, minZ: 35.1, maxZ: 36.9, topY: 1.1 });
         checkoutQueues.push({ x, z: 33.4, members: [] });
-        // 收銀員固定站在收銀台內側，面向顧客
         createNPC(x, 37.8, 'staff', 0x2e7d32, 0x222222, { faceX: x, faceZ: 30 });
       }
       globalCheckoutTimer = 10.0;
@@ -1592,7 +1608,6 @@
       createNPC(-10, -14, 'teacher', 0x27ae60, 0x222222, { faceX: 0, faceZ: 12 });
       createNPC(10, -14, 'teacher', 0x27ae60, 0x222222, { faceX: 0, faceZ: 12 });
 
-      // 西側操場外老師往右移出大樓範圍 (x: -26.5)
       createNPC(-26.5, 12, 'teacher', 0x27ae60, 0x222222, { stationary: true, faceX: 0, faceZ: 12 });
       createNPC(30, 12, 'teacher', 0x27ae60, 0x222222, { stationary: true, faceX: 0, faceZ: 12 });
 
@@ -1735,7 +1750,6 @@
       camYaw -= e.movementX * 0.003;
       camPitch = Math.max(0.08, Math.min(0.95, camPitch + e.movementY * 0.0025));
     });
-    // 電腦滑鼠左鍵專責打人（大地震彈窗顯示中或大地震進行中時不觸發打人）
     window.addEventListener('mousedown', e => {
       if (e.button === 0 && isRunning && !isPaused) {
         const quakeModalOpen = document.getElementById('quakeModal').style.display === 'flex';
@@ -1816,7 +1830,7 @@
 
     function doJump() {
       if (!onGround) return;
-      if (nearAnySchoolWall()) {
+      if (!quakeActive && nearAnySchoolWall()) {
         const inside = isInsideSchool(playerPos.x, playerPos.z);
         if (Math.abs(playerPos.z) >= Math.abs(playerPos.x)) {
           playerPos.z = playerPos.z > 0 ? (inside ? 50.5 : 41.5) : (inside ? -50.5 : -41.5);
@@ -1842,6 +1856,7 @@
     }
 
     function triggerWanted(msg) {
+      if (quakeActive) return;
       wanted = true;
       escapeTimer = currentMode === 'school' ? ESCAPE_DURATION_SCHOOL : ESCAPE_DURATION_MARKET;
       document.getElementById('wantedBadge').style.display = 'block';
@@ -1897,7 +1912,7 @@
           const len = Math.hypot(dx, dz) || 1;
           n.mesh.position.x += (dx / len) * 2.2;
           n.mesh.position.z += (dz / len) * 2.2;
-          safePushOut(n.mesh.position, 0.42, n.role, false);
+          safePushOut(n.mesh.position, 0.42, n.role, false, false);
           hit = true;
           updateScore(150);
           playPunchSFX();
@@ -1949,13 +1964,17 @@
         let nextX = playerPos.x + vx * speed * dt;
         let nextZ = playerPos.z + vz * speed * dt;
 
-        const nearGateNow = currentMode === 'school' && Math.abs(playerPos.x) < 5.5 && playerPos.z > 40.5 && playerPos.z < 46.2;
-        if (nearGateNow && !wasNearGate) {
-          showToast(`警衛喝斥：「${getSchoolCallName('同學')}！大門只進不出，不准出去！」`, 2400);
-        }
-        wasNearGate = nearGateNow;
-        if (currentMode === 'school' && Math.abs(playerPos.x) < 5.0 && playerPos.z < 45.2 && nextZ >= 45.2) {
-          nextZ = 45.1;
+        if (!quakeActive) {
+          const nearGateNow = currentMode === 'school' && Math.abs(playerPos.x) < 5.5 && playerPos.z > 40.5 && playerPos.z < 46.2;
+          if (nearGateNow && !wasNearGate) {
+            showToast(`警衛喝斥：「${getSchoolCallName('同學')}！大門只進不出，不准出去！」`, 2400);
+          }
+          wasNearGate = nearGateNow;
+          if (currentMode === 'school' && Math.abs(playerPos.x) < 5.0 && playerPos.z < 45.2 && nextZ >= 45.2) {
+            nextZ = 45.1;
+          }
+        } else {
+          wasNearGate = false;
         }
 
         const pBoxX = new THREE.Box3(new THREE.Vector3(nextX - 0.35, 0.2, playerPos.z - 0.35), new THREE.Vector3(nextX + 0.35, 1.8, playerPos.z + 0.35));
@@ -1993,7 +2012,7 @@
             }
           }
         }
-        safePushOut(playerPos, 0.35, 'player', playerPos.y >= STAGE_BOX.topY - 0.35);
+        safePushOut(playerPos, 0.35, 'player', playerPos.y >= STAGE_BOX.topY - 0.35, playerPos.y >= 1.1 - 0.3);
 
         let groundY = 0;
         let onCashierNow = false;
@@ -2086,7 +2105,7 @@
         let nearCollapsedTower = null;
         for (const t of towers) {
           const distT = Math.hypot(playerPos.x - t.x, playerPos.z - t.z);
-          if (!t.collapsed && distT < 2.0) {
+          if (!quakeActive && !t.collapsed && distT < 2.0) {
             t.collapsed = true;
             playCrashSFX();
             updateScore(200);
@@ -2160,7 +2179,7 @@
           restoreProgress = 0;
         }
 
-        if (!nearPrompt && nearAnySchoolWall()) {
+        if (!nearPrompt && !quakeActive && nearAnySchoolWall()) {
           nearPrompt = isInsideSchool(playerPos.x, playerPos.z)
             ? '按 空白鍵 / 跳躍 翻出圍牆到街道！'
             : '按 空白鍵 / 跳躍 翻回學校裡面！';
@@ -2251,7 +2270,6 @@
                 tx = 0; tz = 41.0;
               }
             }
-            // 收銀台工作人員返回時直接走進收銀台內側，避免被擋在外面
             moved = moveNPCWithAvoid(n, tx, tz, 4.4, dt);
             if (Math.hypot(n.homeX - n.mesh.position.x, n.homeZ - n.mesh.position.z) < 0.85) {
               n.mesh.position.set(n.homeX, n.homeY, n.homeZ);
@@ -2375,8 +2393,8 @@
               a.mesh.position.z -= uz * push;
               b.mesh.position.x += ux * push;
               b.mesh.position.z += uz * push;
-              safePushOut(a.mesh.position, 0.42, a.role, false);
-              safePushOut(b.mesh.position, 0.42, b.role, false);
+              safePushOut(a.mesh.position, 0.42, a.role, false, false);
+              safePushOut(b.mesh.position, 0.42, b.role, false, false);
             }
           }
         }
