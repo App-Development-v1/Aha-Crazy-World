@@ -1183,7 +1183,8 @@
         prop: opts.prop || null,
         queueIdx: opts.queueIdx ?? -1,
         stationary: !!opts.stationary,
-        faceX: opts.faceX, faceZ: opts.faceZ
+        faceX: opts.faceX, faceZ: opts.faceZ,
+        returnSide: 0
       };
       npcs.push(npc);
       return npc;
@@ -2270,18 +2271,33 @@
                 tx = 0; tz = 41.0;
               }
             } else if (currentMode === 'supermarket' && n.role === 'staff' && n.homeZ > 36) {
-              // 收銀員若在收銀台前方 (z < 37.2)，先從左右側繞過去再進收銀台後方，避免撞在正前方原地踏步
-              if (n.mesh.position.z < 37.2 && Math.abs(n.mesh.position.x - n.homeX) < 3.0) {
-                tx = n.homeX + (n.mesh.position.x >= n.homeX ? 3.2 : -3.2);
-                tz = n.mesh.position.z;
+              // 鎖定單一繞行方向，避免左右橫跳閃爍
+              if (!n.returnSide) {
+                n.returnSide = n.mesh.position.x >= n.homeX ? 1 : -1;
+              }
+              if (n.mesh.position.z < 37.2) {
+                if (Math.abs(n.mesh.position.x - n.homeX) < 3.0) {
+                  tx = n.homeX + n.returnSide * 3.3;
+                  tz = n.mesh.position.z < 33.5 ? 34.0 : 37.8;
+                } else {
+                  tx = n.homeX + n.returnSide * 3.3;
+                  tz = 37.8;
+                }
+              } else {
+                tx = n.homeX;
+                tz = n.homeZ;
               }
             }
             moved = moveNPCWithAvoid(n, tx, tz, 4.4, dt);
+            if (!moved) {
+              safePushOut(n.mesh.position, 0.42, n.role, false, false);
+            }
             if (Math.hypot(n.homeX - n.mesh.position.x, n.homeZ - n.mesh.position.z) < 0.85) {
               n.mesh.position.set(n.homeX, n.homeY, n.homeZ);
               if (n.faceX !== undefined && n.faceZ !== undefined) {
                 n.mesh.rotation.y = Math.atan2(n.faceX - n.homeX, n.faceZ - n.homeZ);
               }
+              n.returnSide = 0;
               n.state = 'idle';
             }
           } else if (n.state === 'scold') {
