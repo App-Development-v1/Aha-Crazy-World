@@ -1,4 +1,4 @@
-const CACHE_NAME = 'crazy-world-v23';
+const CACHE_NAME = 'crazy-world-v25';
 const URLS_TO_CACHE = [
   './',
   './index.html',
