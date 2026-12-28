@@ -288,7 +288,7 @@
       font-weight: 900;
       border: 2px solid #ffe082;
       border-radius: 18px;
-      background: rgba(156, 39, 176, 0.9);
+      background: #9c27b0;
       color: #fff;
       z-index: 45;
       display: none;
@@ -298,7 +298,6 @@
     }
     #btnSelfCheat.active {
       background: #e91e63;
-      transform: scale(0.95);
     }
 
     #examSubjectOverlay {
@@ -1193,8 +1192,8 @@
     let score = 0;
     let wanted = false;
     let escapeTimer = 0;
-    const ESCAPE_DURATION_SCHOOL = 30.0;
-    const ESCAPE_DURATION_MARKET = 15.0;
+    const ESCAPE_DURATION_SCHOOL_WALL = 30.0;
+    const ESCAPE_DURATION_DEFAULT = 15.0;
 
     let alarmActive = false;
     let activeAlarmType = null;
@@ -1231,6 +1230,8 @@
     let examSelectedNPC = null;
     let examBeatTimer = 0;
     let examSelfCheatHeld = false;
+    let lastSelfCheatVisible = false;
+    let lastSelfCheatActive = false;
     let examTeacher = null;
     let examTeacherLooking = false;
     let examTeacherTurnDuration = 4.0;
@@ -1366,6 +1367,8 @@
         document.getElementById('hud').style.display = 'none';
         document.getElementById('touchControls').style.display = 'none';
         document.getElementById('btnSelfCheat').style.display = 'none';
+        lastSelfCheatVisible = false;
+        lastSelfCheatActive = false;
         document.getElementById('examActionBar').style.display = 'none';
         document.getElementById('endTitle').textContent = '🎉 考試通關成功！';
         document.getElementById('endDesc').textContent = `太神啦！你成功抓到 4 位作弊仔，而且自己作弊也 100% 完成！`;
@@ -1381,6 +1384,8 @@
       document.getElementById('hud').style.display = 'none';
       document.getElementById('touchControls').style.display = 'none';
       document.getElementById('btnSelfCheat').style.display = 'none';
+      lastSelfCheatVisible = false;
+      lastSelfCheatActive = false;
       document.getElementById('examActionBar').style.display = 'none';
       document.getElementById('examBeatTimerBadge').style.display = 'none';
       document.getElementById('endTitle').textContent = '❌ 考試失敗！';
@@ -1519,12 +1524,11 @@
     const btnSelfCheat = document.getElementById('btnSelfCheat');
     btnSelfCheat.addEventListener('pointerdown', e => {
       examSelfCheatHeld = true;
-      btnSelfCheat.classList.add('active');
+      e.preventDefault();
       e.stopPropagation();
     });
     const releaseSelfCheat = () => {
       examSelfCheatHeld = false;
-      btnSelfCheat.classList.remove('active');
     };
     window.addEventListener('pointerup', releaseSelfCheat);
     window.addEventListener('pointercancel', releaseSelfCheat);
@@ -2304,6 +2308,8 @@
       document.getElementById('examSubjectOverlay').style.display = 'none';
       document.getElementById('examActionBar').style.display = 'none';
       document.getElementById('btnSelfCheat').style.display = 'none';
+      lastSelfCheatVisible = false;
+      lastSelfCheatActive = false;
       document.getElementById('hud').style.display = 'block';
       document.getElementById('alarmOverlay').classList.remove('active');
       document.getElementById('alarmBadge').style.display = 'none';
@@ -2401,6 +2407,8 @@
       document.getElementById('examSubjectOverlay').style.display = 'none';
       document.getElementById('examActionBar').style.display = 'none';
       document.getElementById('btnSelfCheat').style.display = 'none';
+      lastSelfCheatVisible = false;
+      lastSelfCheatActive = false;
       document.getElementById('hud').style.display = 'none';
       document.getElementById('touchControls').style.display = 'none';
       document.getElementById('lobbyScreen').style.display = 'flex';
@@ -2546,7 +2554,7 @@
         }
         if (inside) {
           updateScore(300);
-          triggerWanted(`教官：「${getSchoolCallName('同學')}！別翻牆逃跑！」`);
+          triggerWanted(`教官：「${getSchoolCallName('同學')}！別翻牆逃跑！」`, ESCAPE_DURATION_SCHOOL_WALL);
         } else {
           wanted = false;
           stopChaseBgm();
@@ -2562,10 +2570,10 @@
       onGround = false;
     }
 
-    function triggerWanted(msg) {
+    function triggerWanted(msg, duration = ESCAPE_DURATION_DEFAULT) {
       if (quakeActive || currentMode === 'exam') return;
       wanted = true;
-      escapeTimer = currentMode === 'school' ? ESCAPE_DURATION_SCHOOL : ESCAPE_DURATION_MARKET;
+      escapeTimer = duration;
       document.getElementById('wantedBadge').style.display = 'block';
       startChaseBgm();
       showToast(msg);
@@ -2625,7 +2633,6 @@
           }
           playPunchSFX();
           spawnBlood(n.mesh.position.x, n.mesh.position.y + 1.4, n.mesh.position.z);
-          n.fallTimer = 0.9;
           n.stunTimer = 2.6;
           const dx = n.mesh.position.x - playerPos.x;
           const dz = n.mesh.position.z - playerPos.z;
@@ -2638,7 +2645,8 @@
           triggerWanted(
             currentMode === 'supermarket'
               ? '保全：「喂！敢在賣場動手！」'
-              : `教官：「${getSchoolCallName('同學')}！竟然敢打人！」`
+              : `教官：「${getSchoolCallName('同學')}！竟然敢打人！」`,
+            ESCAPE_DURATION_DEFAULT
           );
           break;
         }
@@ -2698,13 +2706,19 @@
             const catchOrTellShowing =
               document.getElementById('btnCatchCheater').style.display === 'inline-block' ||
               document.getElementById('btnTellTeacher').style.display === 'inline-block';
-            btnSelfCheat.style.display = nearSeat ? 'block' : 'none';
+
+            if (nearSeat !== lastSelfCheatVisible) {
+              lastSelfCheatVisible = nearSeat;
+              btnSelfCheat.style.display = nearSeat ? 'block' : 'none';
+            }
             if (!nearSeat) {
               examSelfCheatHeld = false;
-              btnSelfCheat.classList.remove('active');
             }
             const isCheatingNow = nearSeat && (examSelfCheatHeld || (keys['KeyF'] && !catchOrTellShowing));
-            btnSelfCheat.classList.toggle('active', isCheatingNow);
+            if (isCheatingNow !== lastSelfCheatActive) {
+              lastSelfCheatActive = isCheatingNow;
+              btnSelfCheat.classList.toggle('active', isCheatingNow);
+            }
 
             if (isCheatingNow) {
               if (examTeacherLooking) {
@@ -2766,7 +2780,14 @@
 
             updateExamHud();
           } else if (examPhase === 'beating') {
-            btnSelfCheat.style.display = 'none';
+            if (lastSelfCheatVisible) {
+              lastSelfCheatVisible = false;
+              btnSelfCheat.style.display = 'none';
+            }
+            if (lastSelfCheatActive) {
+              lastSelfCheatActive = false;
+              btnSelfCheat.classList.remove('active');
+            }
             examSelfCheatHeld = false;
             examBeatTimer -= dt;
             document.getElementById('examBeatTimerBadge').textContent = `👊 海扁時間！剩餘：${Math.max(0, examBeatTimer).toFixed(1)}s`;
