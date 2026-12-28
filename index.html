@@ -571,16 +571,19 @@
       color: #111;
     }
     #btnPunch {
-      background: rgba(220, 50, 50, 0.82);
-    }
-    #btnPress {
-      background: rgba(25, 118, 210, 0.86);
+      background: rgba(220, 50, 50, 0.85);
+      grid-column: span 2;
+      width: 100%;
+      height: 56px;
+      border-radius: 14px;
+      font-size: 16px;
     }
     @media (orientation: landscape) and (max-height: 520px) {
       #joystickZone { width: 104px; height: 104px; bottom: 14px; }
       #joystickKnob { width: 44px; height: 44px; margin-left: -22px; margin-top: -22px; }
       .action-pad { bottom: 14px; grid-template-columns: repeat(2, 56px); gap: 8px; }
       .touch-btn { width: 56px; height: 56px; font-size: 12px; }
+      #btnPunch { height: 48px; font-size: 14px; }
     }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -632,7 +635,7 @@
     <button class="exam-btn" id="btnBeatUp" style="display:none;">海扁他！ (F)</button>
   </div>
 
-  <button id="btnSelfCheat">按住作弊 (+4%/秒)</button>
+  <button id="btnSelfCheat">按住作弊 (F) +4%/秒</button>
 
   <div id="examSubjectOverlay">
     <div id="examSubjectText">考試科目：數學</div>
@@ -653,7 +656,7 @@
         1. 考試時間 <strong>5 分鐘</strong>，你需要<strong>抓到 4 位同學作弊</strong>，並且<strong>自己作弊完成 100%</strong> 即可通關！<br>
         2. 同學開始作弊時有 <strong>15 秒</strong> 可以走到他旁邊按「<strong>抓住作弊仔 (F)</strong>」，抓錯人會扣一顆愛心（3 顆全扣完遊戲失敗）。<br>
         3. 告訴阿男老師 (F) 後，若老師說「沒有證據」，你可以按 <strong>D 放過他</strong>，或按 <strong>F 海扁他 15 秒</strong>（總時間暫停）！<br>
-        4. 坐在自己座位（1-4）時，按住右下角「<strong>按住作弊</strong>」按鈕每秒 +4%，但<strong>老師回頭進度條倒數結束時必須立刻放開</strong>，否則直接失敗！
+        4. 坐在自己座位（1-4）時，按住右下角「<strong>按住作弊 (F)</strong>」按鈕每秒 +4%，但<strong>老師回頭進度條倒數結束時必須立刻放開</strong>，否則直接失敗！
       </p>
       <button class="quake-trigger-btn" id="examUnderstandBtn" style="background:linear-gradient(90deg,#f59e0b,#eab308); color:#111;">我了解了</button>
     </div>
@@ -665,7 +668,6 @@
       <button class="touch-btn" id="btnRun">衝刺</button>
       <button class="touch-btn" id="btnJump">跳躍</button>
       <button class="touch-btn" id="btnPunch">打人</button>
-      <button class="touch-btn" id="btnPress">按壓</button>
     </div>
   </div>
 
@@ -696,8 +698,8 @@
         </div>
       </div>
       <div class="controls-hint">
-        <strong>電腦操作：</strong>點擊畫面鎖定滑鼠或按 ←／→ 轉視角 ｜ WASD／↑↓ 移動 ｜ Shift 加速 ｜ Space 跳躍／翻牆 ｜ 滑鼠左鍵 打人 ｜ F（點擊／長按）按壓按鈕與復原高塔（考試選項：D 放過／F 海扁）｜ ESC/P 暫停<br>
-        <strong>手機平板：</strong>左側虛擬搖桿移動 ｜ 右側滑動轉視角 ｜ 右下按鈕 衝刺／跳躍／打人／按壓（警報器、復原高塔）
+        <strong>電腦操作：</strong>點擊畫面鎖定滑鼠或按 ←／→ 轉視角 ｜ WASD／↑↓ 移動 ｜ Shift 加速 ｜ Space 跳躍／翻牆 ｜ 滑鼠左鍵 打人 ｜ F（點擊／長按）作弊、抓作弊、按壓按鈕與復原高塔（考試選項：D 放過／F 海扁）｜ ESC/P 暫停<br>
+        <strong>手機平板：</strong>左側虛擬搖桿移動 ｜ 右側滑動轉視角 ｜ 右下按鈕 衝刺／跳躍／打人
       </div>
     </div>
   </div>
@@ -741,7 +743,34 @@
       osc.start();
       osc.stop(audioCtx.currentTime + duration);
     }
-    function playPunchSFX() { playTone(130, 0.14, 'sawtooth', 0.25); playTone(70, 0.18, 'triangle', 0.22); }
+
+    const fireAudio = new Audio('fire.mp3');
+    const alarmAudio = new Audio('alarm.mp3');
+    const bgmAudio = new Audio('bgm.mp3');
+    const ringAudio = new Audio('ring.mp3');
+    const punchAudios = [
+      new Audio('punch1.mp3'),
+      new Audio('punch2.mp3'),
+      new Audio('punch3.mp3'),
+      new Audio('punch4.mp3')
+    ];
+    fireAudio.preload = 'auto';
+    alarmAudio.preload = 'auto';
+    bgmAudio.preload = 'auto';
+    ringAudio.preload = 'auto';
+    punchAudios.forEach(a => a.preload = 'auto');
+    bgmAudio.loop = true;
+
+    function playPunchSFX() {
+      const a = punchAudios[Math.floor(Math.random() * punchAudios.length)];
+      if (a) {
+        a.currentTime = 0;
+        a.play().catch(() => {
+          playTone(130, 0.14, 'sawtooth', 0.25);
+          playTone(70, 0.18, 'triangle', 0.22);
+        });
+      }
+    }
     function playCrashSFX() { playTone(190, 0.22, 'square', 0.18); playTone(90, 0.3, 'sawtooth', 0.2); }
 
     function playSuccessSFX() {
@@ -780,16 +809,6 @@
       });
     }
 
-    const fireAudio = new Audio('fire.mp3');
-    const alarmAudio = new Audio('alarm.mp3');
-    const bgmAudio = new Audio('bgm.mp3');
-    const ringAudio = new Audio('ring.mp3');
-    fireAudio.preload = 'auto';
-    alarmAudio.preload = 'auto';
-    bgmAudio.preload = 'auto';
-    ringAudio.preload = 'auto';
-    bgmAudio.loop = true;
-
     let currentAlarmAudio = null;
     let audioUnlocked = false;
     let sirenFallbackTick = 0;
@@ -797,7 +816,7 @@
     function unlockMobileAudios() {
       if (audioUnlocked) return;
       audioUnlocked = true;
-      [fireAudio, alarmAudio, bgmAudio, ringAudio].forEach(a => {
+      [fireAudio, alarmAudio, bgmAudio, ringAudio, ...punchAudios].forEach(a => {
         const prevVol = a.volume;
         a.volume = 0;
         const p = a.play();
@@ -1084,7 +1103,9 @@
     let quakeTimer = 0;
     let quakeObjects = [];
 
-    // 考試模式：23位不重複同學名單（含指定9位 + 補齊14位）
+    // 噴血粒子陣列
+    let bloodParticles = [];
+
     const EXAM_SUBJECTS = ['國文', '英文', '數學', '社會', '自然'];
     const EXAM_CHEATER_NAMES = ['小旭', '小蕾', '阿杰', '阿丞', '阿亮', '軒軒', '恩恩', '小婷', '阿和'];
     const EXAM_ALL_STUDENT_NAMES = [
@@ -1099,8 +1120,8 @@
     let examHearts = 3;
     let examSubject = '數學';
     let examRingTimer = 0;
-    let examCheaterListIdx = 0;
     let examActiveCheater = null;
+    let examLastCheaterName = '';
     let examCheaterTimer = 0;
     let examNextCheatDelay = 4.0;
     let examSelectedNPC = null;
@@ -1123,7 +1144,6 @@
     let keys = {};
     let touchMove = { x: 0, y: 0 };
     let touchRun = false;
-    let touchPressHeld = false;
     let punchCooldown = 0;
     let punchAnim = 0;
     let walkPhase = 0;
@@ -1142,11 +1162,28 @@
 
     const STAGE_BOX = { minX: -7.1, maxX: 7.1, minZ: -17.1, maxZ: -10.9, topY: 1.4 };
 
+    function spawnBlood(x, y, z) {
+      const geo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xd50000 });
+      for (let i = 0; i < 12; i++) {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        scene.add(m);
+        bloodParticles.push({
+          mesh: m,
+          vx: (Math.random() - 0.5) * 6.5,
+          vy: 2.2 + Math.random() * 4.5,
+          vz: (Math.random() - 0.5) * 6.5,
+          life: 0.7 + Math.random() * 0.5
+        });
+      }
+    }
+
     function resetTeacherTurnTimer(looking) {
       examTeacherLooking = looking;
       examTeacherTurnElapsed = 0;
       examTeacherTurnDuration = looking ? (2.0 + Math.random() * 2.0) : (2.8 + Math.random() * 3.8);
-      examTeacherTurnSpeed = 0.8 + Math.random() * 0.7; // 隨機倒數速度
+      examTeacherTurnSpeed = 0.8 + Math.random() * 0.7;
       if (examTeacher) {
         examTeacher.mesh.rotation.y = examTeacherLooking ? 0 : Math.PI;
       }
@@ -1415,6 +1452,8 @@
 
     function clearWorld() {
       worldObjects.forEach(o => scene.remove(o));
+      bloodParticles.forEach(p => scene.remove(p.mesh));
+      bloodParticles = [];
       worldObjects = [];
       colliders = [];
       towers = [];
@@ -1596,7 +1635,8 @@
         stationary: !!opts.stationary,
         faceX: opts.faceX, faceZ: opts.faceZ,
         returnSide: 0,
-        examName: opts.examName || ''
+        examName: opts.examName || '',
+        fallTimer: 0
       };
       npcs.push(npc);
       return npc;
@@ -1872,10 +1912,10 @@
       createTower(-10, 22, 'tissue');
       createTower(10, 22, 'can');
 
-      createButton(-51.1, 1.8, 16, Math.PI / 2, 'fire', '火災警報器（長按 F／按壓）');
-      createButton(51.1, 1.8, 16, -Math.PI / 2, 'emergency', '緊急求救按鈕（按 F／按壓）');
-      createButton(-51.1, 1.8, -24, Math.PI / 2, 'emergency', '緊急求救按鈕（按 F／按壓）');
-      createButton(51.1, 1.8, -24, -Math.PI / 2, 'fire', '火災警報器（長按 F／按壓）');
+      createButton(-51.1, 1.8, 16, Math.PI / 2, 'fire', '火災警報器（長按 F）');
+      createButton(51.1, 1.8, 16, -Math.PI / 2, 'emergency', '緊急求救按鈕（按 F）');
+      createButton(-51.1, 1.8, -24, Math.PI / 2, 'emergency', '緊急求救按鈕（按 F）');
+      createButton(51.1, 1.8, -24, -Math.PI / 2, 'fire', '火災警報器（長按 F）');
 
       const custColors = [0x3498db, 0xe67e22, 0x9b59b6, 0x1abc9c, 0xf1c40f, 0xe84393, 0x00bcd4, 0xff7043];
       for (let i = 0; i < 24; i++) {
@@ -2012,8 +2052,8 @@
         streetCars.push({ mesh: car, dir: -1, speed: 11.0 });
       });
 
-      createButton(-14, 1.8, -21.8, 0, 'fire', '火災警報器（長按 F／按壓）');
-      createButton(14, 1.8, -21.8, 0, 'emergency', '緊急求救按鈕（按 F／按壓）');
+      createButton(-14, 1.8, -21.8, 0, 'fire', '火災警報器（長按 F）');
+      createButton(14, 1.8, -21.8, 0, 'emergency', '緊急求救按鈕（按 F）');
 
       for (let i = 0; i < 16; i++) {
         createNPC((Math.random() - 0.5) * 56, -4 + Math.random() * 34, 'student', i % 2 === 0 ? 0x5dade2 : 0xf5b041);
@@ -2039,7 +2079,6 @@
       scene.fog = new THREE.Fog(0x2d333b, 38, 85);
       addLightSetup(false);
 
-      // 加大教室尺寸（寬30, 深34），讓後方有充足視野不會被牆壁擋住
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 34), new THREE.MeshStandardMaterial({ color: 0x9ca3af }));
       floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
       addObj(floor);
@@ -2062,6 +2101,13 @@
       const deskMat = new THREE.MeshStandardMaterial({ color: 0xc8a165 });
       const legMat = new THREE.MeshStandardMaterial({ color: 0x4b5563 });
       const studentColors = [0x5dade2, 0xf5b041, 0xec7063, 0x58d68d, 0xaf7ac5, 0x48c9b0];
+
+      // 將 23 位同學名單洗牌打散，讓可能作弊的人分散在教室各處
+      const shuffledNames = [...EXAM_ALL_STUDENT_NAMES];
+      for (let i = shuffledNames.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffledNames[i], shuffledNames[j]] = [shuffledNames[j], shuffledNames[i]];
+      }
       let stuIdx = 0;
 
       for (let row = 0; row < 6; row++) {
@@ -2080,7 +2126,7 @@
           if (row === 0 && col === 3) {
             examSeatPos.set(cx, 0, rz);
           } else {
-            const name = EXAM_ALL_STUDENT_NAMES[stuIdx % EXAM_ALL_STUDENT_NAMES.length];
+            const name = shuffledNames[stuIdx % shuffledNames.length];
             createNPC(cx, rz, 'examStudent', studentColors[stuIdx % studentColors.length], 0x222222, {
               stationary: true,
               faceX: cx,
@@ -2162,8 +2208,8 @@
         examCaughtCount = 0;
         examCheatProgress = 0;
         examHearts = 3;
-        examCheaterListIdx = 0;
         examActiveCheater = null;
+        examLastCheaterName = '';
         examSelectedNPC = null;
         examSelfCheatHeld = false;
         document.getElementById('modeBadge').textContent = '模式：考場抓作弊大作戰';
@@ -2351,10 +2397,6 @@
     btnPunch.addEventListener('touchstart', e => { btnPunch.classList.add('active'); tryPunch(); e.preventDefault(); });
     btnPunch.addEventListener('touchend', () => { btnPunch.classList.remove('active'); });
 
-    const btnPress = document.getElementById('btnPress');
-    btnPress.addEventListener('touchstart', e => { touchPressHeld = true; btnPress.classList.add('active'); tryQuickPress(); e.preventDefault(); });
-    btnPress.addEventListener('touchend', () => { touchPressHeld = false; btnPress.classList.remove('active'); });
-
     function isInsideSchool(x, z) {
       return Math.abs(x) < 46 && Math.abs(z) < 46;
     }
@@ -2447,14 +2489,17 @@
         if (n.mesh.position.distanceTo(playerPos) < 3.2) {
           if (currentMode === 'exam' && examPhase === 'beating' && n === examSelectedNPC) {
             playPunchSFX();
-            showToast(`暴揍 ${n.examName} 中！啪！`, 700);
-            n.mesh.rotation.z = (Math.random() - 0.5) * 0.45;
-            setTimeout(() => { if (n.mesh) n.mesh.rotation.z = 0; }, 160);
+            spawnBlood(n.mesh.position.x, n.mesh.position.y + 1.4, n.mesh.position.z);
+            n.fallTimer = 0.65;
+            showToast(`暴揍 ${n.examName} 中！噴血倒地！`, 700);
             hit = true;
             break;
           } else if (currentMode === 'exam') {
             continue;
           }
+          playPunchSFX();
+          spawnBlood(n.mesh.position.x, n.mesh.position.y + 1.4, n.mesh.position.z);
+          n.fallTimer = 0.9;
           n.stunTimer = 2.6;
           const dx = n.mesh.position.x - playerPos.x;
           const dz = n.mesh.position.z - playerPos.z;
@@ -2464,7 +2509,6 @@
           safePushOut(n.mesh.position, 0.42, n.role, false, false);
           hit = true;
           updateScore(150);
-          playPunchSFX();
           triggerWanted(
             currentMode === 'supermarket'
               ? '保全：「喂！敢在賣場動手！」'
@@ -2486,6 +2530,24 @@
         if (keys['ArrowLeft']) camYaw += 2.2 * dt;
         if (keys['ArrowRight']) camYaw -= 2.2 * dt;
 
+        // 更新噴血粒子
+        for (let i = bloodParticles.length - 1; i >= 0; i--) {
+          const p = bloodParticles[i];
+          p.vy -= 14 * dt;
+          p.mesh.position.x += p.vx * dt;
+          p.mesh.position.y += p.vy * dt;
+          p.mesh.position.z += p.vz * dt;
+          if (p.mesh.position.y < 0.08) {
+            p.mesh.position.y = 0.08;
+            p.vy *= -0.25; p.vx *= 0.65; p.vz *= 0.65;
+          }
+          p.life -= dt;
+          if (p.life <= 0) {
+            scene.remove(p.mesh);
+            bloodParticles.splice(i, 1);
+          }
+        }
+
         if (currentMode === 'exam') {
           if (examPhase === 'ringing') {
             examRingTimer -= dt;
@@ -2499,7 +2561,6 @@
               return;
             }
 
-            // 阿男老師回頭進度條（隨機秒數及速度）
             examTeacherTurnElapsed += dt * examTeacherTurnSpeed;
             const turnRatio = Math.max(0, Math.min(1, 1 - examTeacherTurnElapsed / examTeacherTurnDuration));
             document.getElementById('examTeacherTurnBar').style.width = `${turnRatio * 100}%`;
@@ -2508,9 +2569,16 @@
               if (examTeacherLooking) showToast('👀 阿男老師回頭看了！快放開作弊鍵！', 1400);
             }
 
-            const nearSeat = playerPos.distanceTo(examSeatPos) < 1.8;
+            // 作弊支援滑鼠/觸控按住，也支援鍵盤按住 F
+            const nearSeat = playerPos.distanceTo(examSeatPos) < 2.2;
+            const catchOrTellShowing =
+              document.getElementById('btnCatchCheater').style.display === 'inline-block' ||
+              document.getElementById('btnTellTeacher').style.display === 'inline-block';
             btnSelfCheat.style.display = nearSeat ? 'block' : 'none';
-            if (nearSeat && examSelfCheatHeld) {
+            const isCheatingNow = nearSeat && (examSelfCheatHeld || (keys['KeyF'] && !catchOrTellShowing));
+            btnSelfCheat.classList.toggle('active', isCheatingNow);
+
+            if (isCheatingNow) {
               if (examTeacherLooking) {
                 endExamFail(`被阿男老師抓到你作弊了！`);
                 return;
@@ -2520,12 +2588,13 @@
               checkExamWin();
             }
 
-            // 同學作弊倒數 15 秒 + 進度條
+            // 隨機挑選作弊同學（不照順序，避開上一位重複）
             if (!examActiveCheater) {
               examNextCheatDelay -= dt;
               if (examNextCheatDelay <= 0) {
-                const targetName = EXAM_CHEATER_NAMES[examCheaterListIdx % EXAM_CHEATER_NAMES.length];
-                examCheaterListIdx++;
+                const pool = EXAM_CHEATER_NAMES.filter(nm => nm !== examLastCheaterName);
+                const targetName = pool[Math.floor(Math.random() * pool.length)] || EXAM_CHEATER_NAMES[0];
+                examLastCheaterName = targetName;
                 const candidates = npcs.filter(n => n.role === 'examStudent' && n.examName === targetName);
                 const chosen = candidates.length > 0 ? candidates[0] : npcs.find(n => n.role === 'examStudent');
                 if (chosen) {
@@ -2805,7 +2874,7 @@
             nearPrompt = b.label;
             if (b.type === 'fire') {
               holdWrap.style.display = 'block';
-              if (keys['KeyF'] || touchPressHeld) {
+              if (keys['KeyF']) {
                 holdProgress += dt * 0.7;
                 holdBar.style.width = `${Math.min(100, holdProgress * 100)}%`;
                 if (holdProgress >= 1) { holdProgress = 0; triggerAlarm('fire'); }
@@ -2820,9 +2889,9 @@
         }
 
         if (!nearPrompt && nearCollapsedTower) {
-          nearPrompt = '長按 F / 按壓 復原高塔';
+          nearPrompt = '長按 F 復原高塔';
           holdWrap.style.display = 'block';
-          if (keys['KeyF'] || touchPressHeld) {
+          if (keys['KeyF']) {
             restoreProgress += dt * 0.9;
             holdBar.style.width = `${Math.min(100, restoreProgress * 100)}%`;
             if (restoreProgress >= 1) { restoreProgress = 0; restoreTower(nearCollapsedTower); }
@@ -2893,6 +2962,17 @@
         }
 
         for (const n of npcs) {
+          // 倒地受傷動畫
+          if (n.fallTimer > 0) {
+            n.fallTimer -= dt;
+            n.mesh.rotation.x = Math.PI / 2;
+            n.mesh.position.y = n.homeY + 0.35;
+            if (n.fallTimer <= 0) {
+              n.mesh.rotation.x = 0;
+              n.mesh.position.y = n.homeY;
+            }
+            continue;
+          }
           if (n.stunTimer > 0) { n.stunTimer -= dt; continue; }
           if (n.role === 'examStudent') continue;
           const dx = playerPos.x - n.mesh.position.x;
